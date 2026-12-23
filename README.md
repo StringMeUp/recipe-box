@@ -90,7 +90,7 @@ frontend/    React app and Vitest tests                             (from step 1
 n8n/         the exported import workflow                           (step 6.1)
 infra/       Terraform for Render                                   (step 9.1)
 specs/       mission, tech stack, roadmap, and one folder per step
-.github/     CI and deploy workflows                                (from step 1.5)
+.github/     CI and deploy workflows                                (from step 1.7)
 CLAUDE.md    rules for the coding agent
 ```
 
@@ -175,7 +175,7 @@ cd frontend
 npm test
 ```
 
-Backend tests use their own database, `recipes_test`, and never call n8n, TheMealDB or a real AI service. From step 1.5, GitHub Actions runs every test on every pull request.
+Backend tests use their own database, `recipes_test`, and never call n8n, TheMealDB or a real AI service. From step 1.7, GitHub Actions runs every test on every pull request.
 
 ## MCP server
 
@@ -191,7 +191,7 @@ This project uses **spec-driven development**. The constitution in `specs/` is t
 
 - [specs/mission.md](specs/mission.md): what the app does, for whom, and what's out of scope
 - [specs/tech-stack.md](specs/tech-stack.md): tools, data model, API, access rules, n8n and deployment
-- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 20 steps
+- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 22 steps
 
 Every step follows the same loop:
 
@@ -206,7 +206,7 @@ The code is written with Claude Code, following the rules in [CLAUDE.md](CLAUDE.
 
 | Phase | Steps | Dates |
 |---|---|---|
-| 1. Constitution and skeleton | 1.1–1.5 | 23–25 Dec |
+| 1. Constitution and skeleton | 1.1–1.7 | 23–25 Dec |
 | 2. Database schema | 2.1–2.2 | 25–26 Dec |
 | 3. Authentication | 3.1–3.2 | 26–27 Dec |
 | 4. Core backend | 4.1–4.2 | 27–28 Dec |
