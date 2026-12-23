@@ -12,7 +12,7 @@ Done when the constitution and agent rules are committed, the backend, the React
 ### 1.1 Constitution (Wed 23 Dec) ✅
 - `specs/`, `CLAUDE.md`, a detailed `README.md` and `.env.example`
 
-### 1.2 Local services (Wed 23 Dec)
+### 1.2 Local services (Wed 23 Dec) ✅
 - Postgres and n8n in Docker Compose, and the README quick start
 
 ### 1.3 Backend skeleton and health check (Thu 24 Dec)
