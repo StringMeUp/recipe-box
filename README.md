@@ -1,0 +1,153 @@
+# Recipe Box
+
+A shared recipe collection. Write down your own recipes, find recipes by tag or ingredient, save favorites, and ask questions like *"What can I cook with eggs in 20 minutes?"*. The answer links to the recipes it came from.
+
+Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
+
+> **Status:** step 1.1 (constitution). The app isn't runnable yet. Each section below marked *coming in step N.M* is filled in by that step.
+
+## Contents
+
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Tech stack](#tech-stack)
+- [Data model](#data-model)
+- [Repository layout](#repository-layout)
+- [Run it locally](#run-it-locally)
+- [Tests](#tests)
+- [MCP server](#mcp-server)
+- [Live app](#live-app)
+- [How this project is built](#how-this-project-is-built)
+- [Roadmap](#roadmap)
+
+## Features
+
+- **Accounts:** register, log in and log out. Anyone can read recipes. Writing, favorites and "Ask" need a login.
+- **Recipes:** a card grid, newest first, and a page per recipe with ingredients and steps.
+- **Your own recipes:** create a recipe, edit it and delete it. Only you can change your recipes.
+- **Filters:** by tag, by text (title, description and ingredients), "My recipes", "My favorites", and "Load more".
+- **Favorites:** a heart on every recipe.
+- **Daily import:** an n8n workflow adds 3 random recipes from [TheMealDB](https://www.themealdb.com) every day.
+- **Ask:** a short answer from Claude, written only from the matching recipes, with links to them. Without an AI key you still get the matching recipes.
+- **MCP server:** an AI assistant such as Claude Code can search recipes, read one and add one.
+
+## How it works
+
+```
+ Browser (React)  ──HTTP + login token──▶  FastAPI backend  ──SQL──▶  PostgreSQL
+                                             ▲       │
+ n8n (daily) ──ingest key──────────────────┘       └──▶ Claude (only for "Ask")
+   └── reads random recipes from TheMealDB
+ MCP server (on your Mac) ──HTTP + login──▶ FastAPI backend
+```
+
+- **The backend owns every rule:** validation, who may change what, and duplicate checks. The React app, n8n and the MCP server only call the API.
+- **Login:** the backend returns a JWT after login. The React app keeps it and sends it with every request. Passwords are stored as Argon2 hashes.
+- **Daily import:** n8n fetches 3 random recipes from TheMealDB and sends them to `POST /api/recipes/import` with a secret key. A recipe that's already there is skipped, so running the import twice is safe.
+- **Ask (RAG):** Postgres full-text search finds up to 5 matching recipes. Only those go to Claude, which answers in at most 4 sentences and cites them as `[1]`, `[2]`, … No vector database is needed.
+
+The full API, with every endpoint and its rules, is in [specs/tech-stack.md](specs/tech-stack.md#api).
+
+## Tech stack
+
+- **Backend:** Python 3.13, FastAPI, SQLAlchemy 2, Pydantic 2, Alembic for migrations
+- **Database:** PostgreSQL 17
+- **Frontend:** React 19, Vite, Tailwind CSS 4, React Router
+- **Login:** JWT (PyJWT), Argon2 password hashes (`pwdlib`)
+- **Tests:** pytest, Vitest and React Testing Library
+- **Automation:** n8n
+- **AI:** Claude through the `anthropic` SDK; an MCP server built with the MCP Python SDK
+- **Hosting:** Render free plan, created with Terraform
+- **CI/CD:** GitHub Actions: tests on every pull request, deploy and health check on every merge to `main`
+
+Why these: the course uses Python, React and PostgreSQL. Render was picked because one free plan hosts the database, the API, the static site and n8n, and it has a Terraform provider and deploy hooks that GitHub Actions can call.
+
+## Data model
+
+Five tables:
+
+- **`users`:** email (unique, lower case) and password hash
+- **`recipes`:** title, description, ingredients, steps, cooking time, servings, image URL, and the owner (empty for imported recipes)
+- **`tags`:** a fixed list: Breakfast, Main, Starter, Dessert, Vegetarian
+- **`recipe_tags`:** which recipe has which tags
+- **`favorites`:** which user saved which recipe
+
+```
+users 1 ──── * recipes * ──── * tags         (through recipe_tags)
+users * ──── * recipes                        (through favorites)
+```
+
+- **One-to-many:** a user writes many recipes.
+- **Many-to-many:** recipes ↔ tags, and users ↔ recipes as favorites.
+
+All columns, constraints and indexes are in [specs/tech-stack.md](specs/tech-stack.md#data-model).
+
+## Repository layout
+
+```
+backend/     FastAPI app, Alembic migrations and pytest tests      (from step 1.3)
+frontend/    React app and Vitest tests                             (from step 1.4)
+n8n/         the exported import workflow                           (step 6.1)
+infra/       Terraform for Render                                   (step 9.1)
+specs/       mission, tech stack, roadmap, and one folder per step
+.github/     CI and deploy workflows                                (from step 1.5)
+CLAUDE.md    rules for the coding agent
+```
+
+## Run it locally
+
+*Coming in steps 1.2 (Docker), 1.3 (backend) and 1.4 (frontend).*
+
+You'll need Docker Desktop, Python 3.13 and Node 24. Every setting comes from one `.env` file:
+
+```bash
+cp .env.example .env
+```
+
+`.env` is never committed. `.env.example` lists every variable, with local values only.
+
+## Tests
+
+*Coming in steps 1.3 and 1.4.* Backend tests use their own database, `recipes_test`, and never call n8n, TheMealDB or a real AI service. From step 1.5, GitHub Actions runs every test on every pull request.
+
+## MCP server
+
+*Coming in step 7.1:* how to connect the server to Claude Code. It has three tools: `search_recipes`, `get_recipe` and `add_recipe`.
+
+## Live app
+
+*Coming in step 9.1:* the public URL.
+
+## How this project is built
+
+This project uses **spec-driven development**. The constitution in `specs/` is the source of truth:
+
+- [specs/mission.md](specs/mission.md): what the app does, for whom, and what's out of scope
+- [specs/tech-stack.md](specs/tech-stack.md): tools, data model, API, access rules, n8n and deployment
+- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 20 steps
+
+Every step follows the same loop:
+
+1. A branch `feature/phase-<N>-<M>-<name>` from `main`.
+2. A spec folder `specs/YYYY-MM-DD-<name>/` with `requirements.md`, `plan.md` and `validation.md`, reviewed before any code.
+3. Small commits, one per task group in the plan.
+4. Every check in `validation.md` passes, then a pull request that merges into `main`.
+
+The code is written with Claude Code, following the rules in [CLAUDE.md](CLAUDE.md), and reviewed by the author.
+
+## Roadmap
+
+| Phase | Steps | Dates |
+|---|---|---|
+| 1. Constitution and skeleton | 1.1–1.5 | 23–25 Dec |
+| 2. Database schema | 2.1–2.2 | 25–26 Dec |
+| 3. Authentication | 3.1–3.2 | 26–27 Dec |
+| 4. Core backend | 4.1–4.2 | 27–28 Dec |
+| 5. Core frontend | 5.1–5.2 | 28–29 Dec |
+| 6. Automation (n8n) | 6.1 | 29 Dec |
+| 7. MCP server | 7.1 | 30 Dec |
+| 8. RAG ("Ask") | 8.1–8.2 | 31 Dec |
+| 9. Deployment and CI/CD | 9.1–9.2 | 1–2 Jan |
+| 10. Final polish | 10.1 | 2 Jan |
+
+Sun 3 January is a reserve day. Progress is tracked with ✅ in [specs/roadmap.md](specs/roadmap.md).
