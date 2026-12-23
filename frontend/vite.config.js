@@ -7,4 +7,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   // Read the project's one shared .env (at the repo root) instead of frontend/.env.
   envDir: '..',
+  test: {
+    environment: 'jsdom',
+    setupFiles: './src/setupTests.js',
+  },
 })
