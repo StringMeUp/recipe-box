@@ -1,0 +1,40 @@
+# Local services. The backend and frontend run outside Docker.
+name: recipe-box
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: recipes
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Creates recipes_test, only on the first start of an empty volume
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d recipes"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  n8n:
+    image: n8nio/n8n:2.49.9
+    environment:
+      GENERIC_TIMEZONE: Europe/Sarajevo
+      TZ: Europe/Sarajevo
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+
+volumes:
+  postgres_data:
+  n8n_data:

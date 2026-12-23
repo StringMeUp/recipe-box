@@ -9,10 +9,10 @@ Two steps a day only works if each spec and pull request is reviewed the same da
 ## Phase 1: Constitution and skeleton (Wed 23 – Fri 25 Dec)
 Done when the constitution and agent rules are committed, the backend, the React app and PostgreSQL run locally, and a health endpoint answers.
 
-### 1.1 Constitution (Wed 23 Dec)
+### 1.1 Constitution (Wed 23 Dec) ✅
 - `specs/`, `CLAUDE.md`, a detailed `README.md` and `.env.example`
 
-### 1.2 Local services (Wed 23 Dec)
+### 1.2 Local services (Wed 23 Dec) ✅
 - Postgres and n8n in Docker Compose, and the README quick start
 
 ### 1.3 Backend skeleton and health check (Thu 24 Dec)
