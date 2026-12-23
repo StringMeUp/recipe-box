@@ -21,5 +21,5 @@ docker compose down -v && docker compose up -d --wait
 - [x] The database list is `recipes` and `recipes_test`
 - [x] `/healthz` answers `{"status":"ok"}`
 - [ ] Both restarts end healthy, and after `down -v` the database list is again `recipes` and `recipes_test`
-- [ ] http://localhost:5678 opens n8n's owner setup page
+- [x] http://localhost:5678 opens n8n's owner setup page
 - [ ] The README quick start, followed from a fresh clone, gives the same result

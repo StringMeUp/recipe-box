@@ -26,7 +26,7 @@ Done when the constitution and agent rules are committed, the backend, the React
 ### 1.5 PR draft command (Wed 23 Dec) ✅
 - `.claude/commands/pr-draft.md`: drafts a PR title and description from the branch's commits and its spec folder, without opening the PR
 
-### 1.6 Review fixes (Wed 23 Dec)
+### 1.6 Review fixes (Wed 23 Dec) ✅
 - Fixes from a review of 1.1–1.5: README step numbers, spec folder dates, validation checklists, a test for the settings, and CLAUDE.md's attribution rule
 
 ### 1.7 Tests in CI (Fri 25 Dec)

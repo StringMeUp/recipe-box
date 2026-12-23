@@ -21,4 +21,4 @@ grep -rniE 'news|rss|feed|article' specs/mission.md specs/tech-stack.md specs/ro
   - deployment and CI/CD: 9.1, 9.2
   - README: 10.1
 - [x] `.env.example` holds only local values, no real secret
-- [ ] I have read the constitution and agree with it
+- [x] I have read the constitution and agree with it
