@@ -23,11 +23,11 @@ Done when the constitution and agent rules are committed, the backend, the React
 - Vite, React, Tailwind, React Router and `services/api.js`; the page shows whether the API answers
 - Vitest tests for both cases
 
-### 1.5 Tests in CI (Fri 25 Dec)
-- `.github/workflows/ci.yml` for pull requests and `main`: backend tests against Postgres 17, frontend tests and build
-
-### 1.6 PR draft command (Wed 23 Dec) ✅
+### 1.5 PR draft command (Wed 23 Dec) ✅
 - `.claude/commands/pr-draft.md`: drafts a PR title and description from the branch's commits and its spec folder, without opening the PR
+
+### 1.6 Tests in CI (Fri 25 Dec)
+- `.github/workflows/ci.yml` for pull requests and `main`: backend tests against Postgres 17, frontend tests and build
 
 ## Phase 2: Database schema (Fri 25 – Sat 26 Dec)
 Done when all tables are created by migrations, with seed data and tests.

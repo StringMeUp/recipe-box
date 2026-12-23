@@ -1,4 +1,4 @@
-# Requirements — Step 1.6: PR draft command
+# Requirements — Step 1.5: PR draft command
 
 ## Context
 The user kept having to ask for a PR title and description by hand after finishing a step. This step adds a project slash command that drafts both from the branch's own commits and spec folder, so the user only has to type `/pr-draft` and paste the result.
@@ -13,5 +13,5 @@ The user kept having to ask for a PR title and description by hand after finishi
 - Auto-posting the draft anywhere (e.g. as a GitHub PR body via `gh`) — it only prints text for the user to paste.
 
 ## Decisions
-- Tracked as its own roadmap step (1.6) and its own branch/PR, like any other step, per the user's request, even though it's tooling rather than app code.
+- Tracked as its own roadmap step (1.5) and its own branch/PR, like any other step, per the user's request, even though it's tooling rather than app code.
 - Branch follows the usual `feature/phase-<N>-<M>-<name>` pattern for consistency, rather than a separate `chore/...` scheme.
