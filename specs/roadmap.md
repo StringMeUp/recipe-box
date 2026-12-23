@@ -15,7 +15,7 @@ Done when the constitution and agent rules are committed, the backend, the React
 ### 1.2 Local services (Wed 23 Dec) ✅
 - Postgres and n8n in Docker Compose, and the README quick start
 
-### 1.3 Backend skeleton and health check (Thu 24 Dec)
+### 1.3 Backend skeleton and health check (Thu 24 Dec) ✅
 - FastAPI app with the agreed structure, settings, CORS and Alembic (no tables yet)
 - `GET /api/health`, with tests for a working and an unreachable database
 
