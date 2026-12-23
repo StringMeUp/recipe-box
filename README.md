@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 1.1 (constitution). The app isn't runnable yet. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 1.2 (local services). Postgres and n8n run in Docker; the backend and frontend come next. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -96,15 +96,42 @@ CLAUDE.md    rules for the coding agent
 
 ## Run it locally
 
-*Coming in steps 1.2 (Docker), 1.3 (backend) and 1.4 (frontend).*
+*The backend comes in step 1.3 and the frontend in step 1.4.*
 
-You'll need Docker Desktop, Python 3.13 and Node 24. Every setting comes from one `.env` file:
+You'll need Docker (Docker Desktop, or Colima on a Mac), Python 3.13 and Node 24. Every setting comes from one `.env` file:
 
 ```bash
 cp .env.example .env
 ```
 
 `.env` is never committed. `.env.example` lists every variable, with local values only.
+
+### Local services: Postgres and n8n
+
+```bash
+docker compose up -d --wait   # returns once both services are healthy
+docker compose ps             # both show "healthy"
+```
+
+- **Postgres 17** on `localhost:5432`: user `app`, password `app`, database `recipes`. Backend tests use a second database, `recipes_test`, on the same server.
+- **n8n** on http://localhost:5678. On the first visit, create the owner account. Recipe Box's n8n has one user.
+
+Both ports listen on `localhost` only. To open a database shell:
+
+```bash
+docker compose exec postgres psql -U app -d recipes
+```
+
+Stop and reset:
+
+```bash
+docker compose down      # stops the services, keeps the data
+docker compose down -v   # also deletes the data, including n8n's owner account
+```
+
+`recipes_test` is created by `docker/postgres/init/01-create-test-db.sql`, which Postgres runs only on the first start of an empty volume. If it's missing, run `docker compose down -v` once.
+
+If `docker compose` says *unknown command* after installing Compose with Homebrew, register the plugin, as `brew info docker-compose` describes: add `"cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]` to `~/.docker/config.json`.
 
 ## Tests
 
