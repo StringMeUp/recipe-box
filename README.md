@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 1.2 (local services). Postgres and n8n run in Docker; the backend and frontend come next. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 1.3 (backend skeleton). Postgres, n8n and the FastAPI backend run locally, with a health endpoint; the frontend comes next. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -85,7 +85,7 @@ All columns, constraints and indexes are in [specs/tech-stack.md](specs/tech-sta
 ## Repository layout
 
 ```
-backend/     FastAPI app, Alembic migrations and pytest tests      (from step 1.3)
+backend/     FastAPI app, Alembic migrations and pytest tests
 frontend/    React app and Vitest tests                             (from step 1.4)
 n8n/         the exported import workflow                           (step 6.1)
 infra/       Terraform for Render                                   (step 9.1)
@@ -96,7 +96,7 @@ CLAUDE.md    rules for the coding agent
 
 ## Run it locally
 
-*The backend comes in step 1.3 and the frontend in step 1.4.*
+*The frontend comes in step 1.4.*
 
 You'll need Docker (Docker Desktop, or Colima on a Mac), Python 3.13 and Node 24. Every setting comes from one `.env` file:
 
@@ -135,9 +135,34 @@ With Colima, keep the repository inside your home folder. Colima shares only tha
 
 If `docker compose` says *unknown command* after installing Compose with Homebrew, register the plugin, as `brew info docker-compose` describes: add `"cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]` to `~/.docker/config.json`.
 
+### Backend
+
+With Postgres running (above):
+
+```bash
+cd backend
+python3.13 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+alembic upgrade head
+uvicorn app.main:app --reload   # http://localhost:8000
+```
+
+```bash
+curl http://localhost:8000/api/health   # {"status":"ok"}
+```
+
+*The frontend comes in step 1.4.*
+
 ## Tests
 
-*Coming in steps 1.3 and 1.4.* Backend tests use their own database, `recipes_test`, and never call n8n, TheMealDB or a real AI service. From step 1.5, GitHub Actions runs every test on every pull request.
+```bash
+cd backend
+source .venv/bin/activate
+pytest
+```
+
+Backend tests use their own database, `recipes_test`, and never call n8n, TheMealDB or a real AI service. Frontend tests come in step 1.4. From step 1.5, GitHub Actions runs every test on every pull request.
 
 ## MCP server
 
