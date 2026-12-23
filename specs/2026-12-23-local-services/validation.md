@@ -14,12 +14,12 @@ docker compose down && docker compose up -d --wait
 docker compose down -v && docker compose up -d --wait
 ```
 
-- [ ] The diff lists only `docker-compose.yml`, `docker/`, `README.md` and `specs/`
-- [ ] `config --quiet` prints nothing
-- [ ] `up -d --wait` ends without an error, and `ps` shows both services `healthy`, on `127.0.0.1` ports only
-- [ ] `select 1` answers `1`
-- [ ] The database list is `recipes` and `recipes_test`
-- [ ] `/healthz` answers `{"status":"ok"}`
+- [x] The diff lists only `docker-compose.yml`, `docker/`, `README.md` and `specs/`
+- [x] `config --quiet` prints nothing
+- [x] `up -d --wait` ends without an error, and `ps` shows both services `healthy`, on `127.0.0.1` ports only
+- [x] `select 1` answers `1`
+- [x] The database list is `recipes` and `recipes_test`
+- [x] `/healthz` answers `{"status":"ok"}`
 - [ ] Both restarts end healthy, and after `down -v` the database list is again `recipes` and `recipes_test`
 - [ ] http://localhost:5678 opens n8n's owner setup page
 - [ ] The README quick start, followed from a fresh clone, gives the same result
