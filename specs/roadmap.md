@@ -1,6 +1,6 @@
 # Roadmap
 
-Ten phases, as set by the course's "Requirements and Grading", split into 21 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
+Ten phases, as set by the course's "Requirements and Grading", split into 22 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
 
 A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. The plan finishes on **Sat 2 January 2027**. Sun 3 January is the reserve day. The course deadline is Sun 10 January.
 
@@ -26,7 +26,10 @@ Done when the constitution and agent rules are committed, the backend, the React
 ### 1.5 PR draft command (Wed 23 Dec) ✅
 - `.claude/commands/pr-draft.md`: drafts a PR title and description from the branch's commits and its spec folder, without opening the PR
 
-### 1.6 Tests in CI (Fri 25 Dec)
+### 1.6 Review fixes (Wed 23 Dec) ✅
+- Fixes from a review of 1.1–1.5: README step numbers, spec folder dates, validation checklists, a test for the settings, and CLAUDE.md's attribution rule
+
+### 1.7 Tests in CI (Fri 25 Dec)
 - `.github/workflows/ci.yml` for pull requests and `main`: backend tests against Postgres 17, frontend tests and build
 
 ## Phase 2: Database schema (Fri 25 – Sat 26 Dec)

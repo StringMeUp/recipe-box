@@ -14,7 +14,7 @@ The roadmap follows the course's 10 phases. Each phase is split into steps numbe
 
 ## Rules
 - Never push, open pull requests, or run `terraform apply` or `terraform destroy`. The user does that.
-- Commit in the user's name (the git config author) and never add a `Co-Authored-By` line or any other AI attribution. Each commit has a short subject line and a one- or two-sentence description.
+- Commit in the user's name (the git config author) and never add a `Co-Authored-By` line or any other AI attribution to a commit. Each commit has a short subject line and a one- or two-sentence description. A pull request description drafted by `/pr-draft` keeps its Claude Code line.
 - Never read, print or commit `.env`, `*.tfvars` or Terraform state. `.env.example` shows the variable names.
 - Never ask for an API key, password or connection string in the chat. If the user pastes one, tell them to rotate it.
 - Only the current step. No extra features or abstractions.
