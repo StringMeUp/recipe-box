@@ -131,6 +131,8 @@ docker compose down -v   # also deletes the data, including n8n's owner account
 
 `recipes_test` is created by `docker/postgres/init/01-create-test-db.sql`, which Postgres runs only on the first start of an empty volume. If it's missing, run `docker compose down -v` once.
 
+With Colima, keep the repository inside your home folder. Colima shares only that folder with Docker, so from anywhere else (such as `/tmp`) the init script isn't seen and `recipes_test` isn't created.
+
 If `docker compose` says *unknown command* after installing Compose with Homebrew, register the plugin, as `brew info docker-compose` describes: add `"cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]` to `~/.docker/config.json`.
 
 ## Tests
