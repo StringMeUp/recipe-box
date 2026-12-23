@@ -19,7 +19,7 @@ Done when the constitution and agent rules are committed, the backend, the React
 - FastAPI app with the agreed structure, settings, CORS and Alembic (no tables yet)
 - `GET /api/health`, with tests for a working and an unreachable database
 
-### 1.4 Frontend skeleton (Thu 24 Dec)
+### 1.4 Frontend skeleton (Thu 24 Dec) ✅
 - Vite, React, Tailwind, React Router and `services/api.js`; the page shows whether the API answers
 - Vitest tests for both cases
 

@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 1.3 (backend skeleton). Postgres, n8n and the FastAPI backend run locally, with a health endpoint; the frontend comes next. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 1.4 (frontend skeleton). Postgres, n8n, the FastAPI backend and the React frontend all run locally; the frontend's one page shows whether the API answers. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -96,8 +96,6 @@ CLAUDE.md    rules for the coding agent
 
 ## Run it locally
 
-*The frontend comes in step 1.4.*
-
 You'll need Docker (Docker Desktop, or Colima on a Mac), Python 3.13 and Node 24. Every setting comes from one `.env` file:
 
 ```bash
@@ -152,7 +150,17 @@ uvicorn app.main:app --reload   # http://localhost:8000
 curl http://localhost:8000/api/health   # {"status":"ok"}
 ```
 
-*The frontend comes in step 1.4.*
+### Frontend
+
+With the backend running (above):
+
+```bash
+cd frontend
+npm install
+npm run dev   # http://localhost:5173
+```
+
+The page calls `GET /api/health` once on load and shows "API: connected" or "API: unreachable".
 
 ## Tests
 
@@ -162,7 +170,12 @@ source .venv/bin/activate
 pytest
 ```
 
-Backend tests use their own database, `recipes_test`, and never call n8n, TheMealDB or a real AI service. Frontend tests come in step 1.4. From step 1.5, GitHub Actions runs every test on every pull request.
+```bash
+cd frontend
+npm test
+```
+
+Backend tests use their own database, `recipes_test`, and never call n8n, TheMealDB or a real AI service. From step 1.5, GitHub Actions runs every test on every pull request.
 
 ## MCP server
 
