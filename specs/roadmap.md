@@ -1,0 +1,114 @@
+# Roadmap
+
+Ten phases, as set by the course's "Requirements and Grading", split into 20 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
+
+A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. The plan finishes on **Sat 2 January 2027**. Sun 3 January is the reserve day. The course deadline is Sun 10 January.
+
+Two steps a day only works if each spec and pull request is reviewed the same day.
+
+## Phase 1: Constitution and skeleton (Wed 23 – Fri 25 Dec)
+Done when the constitution and agent rules are committed, the backend, the React app and PostgreSQL run locally, and a health endpoint answers.
+
+### 1.1 Constitution (Wed 23 Dec)
+- `specs/`, `CLAUDE.md`, a detailed `README.md` and `.env.example`
+
+### 1.2 Local services (Wed 23 Dec)
+- Postgres and n8n in Docker Compose, and the README quick start
+
+### 1.3 Backend skeleton and health check (Thu 24 Dec)
+- FastAPI app with the agreed structure, settings, CORS and Alembic (no tables yet)
+- `GET /api/health`, with tests for a working and an unreachable database
+
+### 1.4 Frontend skeleton (Thu 24 Dec)
+- Vite, React, Tailwind, React Router and `services/api.js`; the page shows whether the API answers
+- Vitest tests for both cases
+
+### 1.5 Tests in CI (Fri 25 Dec)
+- `.github/workflows/ci.yml` for pull requests and `main`: backend tests against Postgres 17, frontend tests and build
+
+## Phase 2: Database schema (Fri 25 – Sat 26 Dec)
+Done when all tables are created by migrations, with seed data and tests.
+
+### 2.1 Users and tags (Fri 25 Dec)
+- The two tables, with the five tags as seed data
+- Tests for a unique email, the lower-case check and the seeded tags
+
+### 2.2 Recipes, recipe tags and favorites (Sat 26 Dec)
+- The three tables, with cascade deletes and the full-text search column
+- Tests for a unique `external_id`, both many-to-many links and the cascades
+
+## Phase 3: Authentication (Sat 26 – Sun 27 Dec)
+Done when users can register, log in and log out, routes are protected, and there are tests.
+
+### 3.1 Login API (Sat 26 Dec)
+- Register, log in and `me`; hashed passwords; a login check for protected endpoints
+- Tests for a duplicate email, a wrong password, and a missing or expired token
+
+### 3.2 Login pages (Sun 27 Dec)
+- Register and login pages, log out, and the token in `services/api.js`
+- Protected pages send a visitor to the login page; Vitest tests
+
+## Phase 4: Core backend (Sun 27 – Mon 28 Dec)
+Done when the API endpoints for the main entities are validated and tested.
+
+### 4.1 Recipes CRUD API (Sun 27 Dec)
+- Create, read, update and delete recipes, with validation; only the owner changes a recipe
+- Tests for `401`, `403`, `404`, `422` and each successful action
+
+### 4.2 List, filters and favorites API (Mon 28 Dec)
+- Tags, text search, "mine", "favorites" and paging; favorites for each user; `GET /api/tags`
+- Tests for each filter, paging and two users' favorites
+
+## Phase 5: Core frontend (Mon 28 – Tue 29 Dec)
+Done when there are React pages for the main entities, using the API.
+
+### 5.1 Recipe list and recipe page (Mon 28 Dec)
+- Card grid, tag filter, search, "Load more", the recipe page, and loading, empty and error states
+
+### 5.2 Recipe forms and favorites (Tue 29 Dec)
+- Create and edit forms with clear errors, delete with confirmation, the heart button, "My recipes" and "My favorites"
+
+## Phase 6: Automation (Tue 29 Dec)
+Done when the workflow runs against the app and its export is in the repository.
+
+### 6.1 Daily recipe import (Tue 29 Dec)
+- `POST /api/recipes/import` with the ingest key, and `n8n/import-recipes.json`
+- Tests for a new recipe, a duplicate, the tag mapping and a wrong key; README steps; a second run adds no duplicates
+
+## Phase 7: MCP server (Wed 30 Dec)
+Done when at least 3 tools work from an agent.
+
+### 7.1 MCP server (Wed 30 Dec)
+- `backend/app/mcp_server.py` (stdio) with `search_recipes`, `get_recipe` and `add_recipe`
+- Tests through an in-memory MCP client, README steps for Claude Code, and a check that it works from Claude Code
+
+## Phase 8: RAG (Thu 31 Dec)
+Done when the ask feature answers with sources.
+
+### 8.1 Ask API (Thu 31 Dec)
+- `POST /api/ask`: full-text search, then an answer from Claude that cites the matching recipes
+- Tests with a fake AI client, for no match, an answer and a failed AI call
+
+### 8.2 Ask page (Thu 31 Dec)
+- A question box, the answer, and links to its sources
+
+## Phase 9: Deployment and CI/CD (Fri 1 – Sat 2 Jan)
+Done when Terraform creates the hosting, CI tests every pull request and deploys every merge, and the live URL works.
+
+### 9.1 First deployment (Fri 1 Jan)
+- `infra/main.tf` for Postgres, the API and the static site; the user runs `terraform apply`; the live page reaches the live API
+
+### 9.2 Deploy from CI and n8n online (Sat 2 Jan)
+- On a merge to `main`: tests, the Render deploy hooks, a wait until live, then a check of `/api/health`
+- n8n added to `infra/`; a GitHub Actions schedule calls the import webhook once a day
+
+## Phase 10: Final polish (Sat 2 Jan)
+Done when the README is complete, all checks are green, and there are no known bugs.
+
+### 10.1 README and demo (Sat 2 Jan)
+- The README has the live URL, how to run it locally, how to run the tests, and how to connect the MCP server
+- Phone and desktop check, a demo script and a recorded backup of the demo
+
+## If time runs short
+
+Every phase earns points, so none is cut. Sun 3 January catches anything that slipped. If n8n doesn't fit the free plan, use the fallback in `tech-stack.md`: run n8n on the Mac against the live API. If a phase slips by more than a day, book a consultation with the professor early.
