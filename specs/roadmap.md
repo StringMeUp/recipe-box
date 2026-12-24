@@ -32,14 +32,14 @@ Done when the constitution and agent rules are committed, the backend, the React
 ### 1.7 Tests in CI (Fri 25 Dec) ✅
 - `.github/workflows/ci.yml` for pull requests and `main`: backend tests against Postgres 17, frontend tests and build
 
-## Phase 2: Database schema (Fri 25 – Sat 26 Dec)
+## Phase 2: Database schema (Fri 25 – Sat 26 Dec) ✅
 Done when all tables are created by migrations, with seed data and tests.
 
 ### 2.1 Users and tags (Fri 25 Dec) ✅
 - The two tables, with the five tags as seed data
 - Tests for a unique email, the lower-case check and the seeded tags
 
-### 2.2 Recipes, recipe tags and favorites (Sat 26 Dec)
+### 2.2 Recipes, recipe tags and favorites (Sat 26 Dec) ✅
 - The three tables, with cascade deletes and the full-text search column
 - Tests for a unique `external_id`, both many-to-many links and the cascades
 
