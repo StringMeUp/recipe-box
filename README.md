@@ -90,7 +90,7 @@ frontend/    React app and Vitest tests                             (from step 1
 n8n/         the exported import workflow                           (step 6.1)
 infra/       Terraform for Render                                   (step 9.1)
 specs/       mission, tech stack, roadmap, and one folder per step
-.github/     CI and deploy workflows                                (from step 1.7)
+.github/     CI workflow; the deploy workflow comes in step 9.2
 CLAUDE.md    rules for the coding agent
 ```
 
@@ -175,7 +175,7 @@ cd frontend
 npm test
 ```
 
-Backend tests use their own database, `recipes_test`, and never call n8n, TheMealDB or a real AI service. From step 1.7, GitHub Actions runs every test on every pull request.
+Backend tests use their own database, `recipes_test`, and never call n8n, TheMealDB or a real AI service. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`. The result shows on the pull request as a green tick or a red cross.
 
 ## MCP server
 
