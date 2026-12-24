@@ -67,10 +67,10 @@ Done when the API endpoints for the main entities are validated and tested.
 - Tags, text search, "mine", "favorites" and paging; favorites for each user; `GET /api/tags`
 - Tests for each filter, paging and two users' favorites
 
-## Phase 5: Automation (Mon 28 Dec)
+## Phase 5: Automation (Mon 28 Dec) ✅
 Done when the workflow runs against the app and its export is in the repository.
 
-### 5.1 Daily recipe import (Mon 28 Dec)
+### 5.1 Daily recipe import (Mon 28 Dec) ✅
 - `POST /api/recipes/import` with the ingest key, and `n8n/import-recipes.json`
 - Tests for a new recipe, a duplicate, the tag mapping and a wrong key; README steps; a second run adds no duplicates
 
