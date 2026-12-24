@@ -80,7 +80,7 @@ Done when there are React pages for the main entities, using the API.
 ### 6.1 Recipe list and recipe page (Tue 29 Dec) ✅
 - Card grid, tag filter, search, "Load more", the recipe page, and loading, empty and error states
 
-### 6.2 Playwright MCP UI check (Tue 29 Dec)
+### 6.2 Playwright MCP UI check (Tue 29 Dec) ✅
 - Playwright MCP in `.mcp.json` and a `/ui-check` skill that opens the running app, clicks through it, reads console errors and takes desktop and phone screenshots
 - `CLAUDE.md` runs it before every hand-over that touches the app
 
