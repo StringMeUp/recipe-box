@@ -87,10 +87,10 @@ Done when there are React pages for the main entities, using the API.
 ### 6.3 Recipe forms and favorites (Tue 29 Dec) ✅
 - Create and edit forms with clear errors, delete with confirmation, the heart button, "My recipes" and "My favorites"
 
-## Phase 7: MCP server (Wed 30 Dec)
+## Phase 7: MCP server (Wed 30 Dec) ✅
 Done when at least 3 tools work from an agent.
 
-### 7.1 MCP server (Wed 30 Dec)
+### 7.1 MCP server (Wed 30 Dec) ✅
 - `backend/app/mcp_server.py` (stdio) with `search_recipes`, `get_recipe` and `add_recipe`
 - Tests through an in-memory MCP client, README steps for Claude Code, and a check that it works from Claude Code
 

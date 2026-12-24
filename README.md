@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 6.3 (recipe forms and favorites). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes and open a recipe page. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 7.1 (MCP server). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes and open a recipe page. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -255,7 +255,7 @@ cd frontend
 npm test
 ```
 
-Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`. The result shows on the pull request as a green tick or a red cross.
+Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service. The MCP tests call each tool through the MCP SDK's in-memory client, with the server's `httpx` client swapped for the test app, so no server or port is needed. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`. The result shows on the pull request as a green tick or a red cross.
 
 ## UI check
 
@@ -265,7 +265,28 @@ It needs Node (for `npx`) and the one-time setup from [Run it locally](#run-it-l
 
 ## MCP server
 
-*Coming in step 7.1:* how to connect the server to Claude Code. It has three tools: `search_recipes`, `get_recipe` and `add_recipe`.
+`backend/app/mcp_server.py` lets an AI assistant such as Claude Code use Recipe Box. It runs on your Mac over stdio (the assistant starts it; no port is opened) and calls the API with `httpx`, so the backend's rules apply to it like to the React app. It has three tools:
+
+- `search_recipes(query, tag, limit)`: matching recipes, newest first, as short items (`id`, `title`, `description`, `cook_minutes`, `tags`) plus the total
+- `get_recipe(recipe_id)`: one recipe with its ingredients and steps
+- `add_recipe(title, ingredients, steps, description, cook_minutes, servings, image_url, tags)`: saves a recipe owned by the MCP user; ingredients and steps have one item per line
+
+Searching and reading need no login. `add_recipe` logs in as `MCP_EMAIL` with `MCP_PASSWORD` on each call. A refused call (a wrong login, a field that breaks a rule, the API not running) comes back as an error message the assistant can read.
+
+**Set it up once**, with the backend running ([Backend](#backend)) and its `.venv` created:
+
+1. Register a user for the MCP server, in the app or with `curl`:
+   ```bash
+   curl -X POST http://localhost:8000/api/auth/register \
+     -H "Content-Type: application/json" \
+     -d '{"email": "mcp@example.com", "password": "choose-a-password"}'
+   ```
+2. Put that email and password in `.env` as `MCP_EMAIL` and `MCP_PASSWORD`. `API_URL` stays `http://localhost:8000`.
+3. Start Claude Code in this folder. `.mcp.json` starts the server as `backend/.venv/bin/python -m app.mcp_server`. Approve the project's `recipe-box` MCP server when Claude Code asks, or with `/mcp`.
+
+Then ask, for example, *"Find a dessert in Recipe Box"* or *"Add my grandmother's lentil soup to Recipe Box"*. Recipes added this way show under "My recipes" when you log in as the MCP user.
+
+To start it by hand, for example for another MCP client: `cd backend && source .venv/bin/activate && python -m app.mcp_server`. It then waits for MCP messages on stdin.
 
 ## Live app
 
@@ -297,7 +318,7 @@ The code is written with Claude Code, following the rules in [CLAUDE.md](CLAUDE.
 | 3. Authentication | 3.1–3.2 | 26–27 Dec |
 | 4. Core backend | 4.1–4.2 | 27–28 Dec |
 | 5. Automation (n8n) | 5.1 | 28 Dec |
-| 6. Core frontend | 6.1–6.2 | 29 Dec |
+| 6. Core frontend | 6.1–6.3 | 29 Dec |
 | 7. MCP server | 7.1 | 30 Dec |
 | 8. RAG ("Ask") | 8.1–8.2 | 31 Dec |
 | 9. Deployment and CI/CD | 9.1–9.2 | 1–2 Jan |
