@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 6.1 (recipe list and recipe page). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes and open a recipe page, and users can register, log in and log out; writing recipes and favorites come in step 6.2. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 6.3 (recipe forms and favorites). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes and open a recipe page. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -229,6 +229,15 @@ The home page is the recipe list, newest first, 12 at a time with "Load more". I
 
 The header has "Log in" and "Register". Register at http://localhost:5173/register: a new account is logged in at once and the header shows its email. "Log out" deletes the login token from the browser's `localStorage` (DevTools → Application → Local Storage, key `token`). When the API answers `401` to a request with a token, for example after the token's 24 hours, the token is deleted and the login page is shown.
 
+Logged in, the header also has "New recipe", "My recipes" and "My favorites" (on a phone the email is hidden to make room):
+
+- **New recipe** (`/recipes/new`): one form with title, description, image URL, cooking minutes, servings, ingredients and steps (one per line), and up to 3 tags. Save checks the same rules as the API and shows each problem under its field; after saving, the new recipe's page opens.
+- **Edit and Delete** appear on the page of your own recipe. Edit (`/recipes/<id>/edit`) opens the same form, filled in; for someone else's or an imported recipe it says "You can only edit your own recipes.". Delete asks "Delete this recipe?" in place; "Yes, delete" removes it and opens "My recipes".
+- **The heart** (♡ / ♥) on every card and on the recipe page saves or removes a favorite. A visitor who clicks it goes to the login page first.
+- **My recipes** (`/my-recipes`) and **My favorites** (`/favorites`) are the same list as the home page, with tags, search and "Load more", but only your recipes or your favorites. A recipe unfavorited there disappears at the next load.
+
+These pages send a visitor to the login page, and back to the page after logging in.
+
 ### Everything at once
 
 After the one-time setup above, `.claude/skills/run-app/scripts/run.sh` starts Postgres and n8n, applies the migrations, and runs the backend and the frontend together. Ctrl+C stops the backend and the frontend; `docker compose stop` stops Docker. In Claude Code, `/run-app` does the same in the background and waits until both answer.
@@ -268,13 +277,13 @@ This project uses **spec-driven development**. The constitution in `specs/` is t
 
 - [specs/mission.md](specs/mission.md): what the app does, for whom, and what's out of scope
 - [specs/tech-stack.md](specs/tech-stack.md): tools, data model, API, access rules, n8n and deployment
-- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 22 steps
+- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 23 steps
 
 Every step follows the same loop:
 
 1. A branch `feature/phase-<N>-<M>-<name>` from `main`.
 2. A spec folder `specs/YYYY-MM-DD-<name>/` with `requirements.md`, `plan.md` and `validation.md`, reviewed before any code.
-3. Small commits, one per task group in the plan.
+3. Two commits: the spec, then the code with its tests and docs (a third only if extremely necessary).
 4. Every check in `validation.md` passes, then a pull request that merges into `main`.
 
 The code is written with Claude Code, following the rules in [CLAUDE.md](CLAUDE.md), and reviewed by the author.
