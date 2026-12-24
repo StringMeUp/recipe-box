@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.schemas.recipe import RecipeIn, RecipeList, RecipeOut
+from app.schemas.recipe import FavoriteIn, RecipeIn, RecipeList, RecipeOut
 from app.services import recipes
 from app.services.auth import get_current_user, get_optional_user
 
@@ -97,3 +97,14 @@ def delete_recipe(
     with http_errors():
         recipes.delete_recipe(db, recipe_id, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/{recipe_id}/favorite", response_model=RecipeOut)
+def set_favorite(
+    recipe_id: RecipeId,
+    body: FavoriteIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> RecipeOut:
+    with http_errors():
+        return recipes.set_favorite(db, recipe_id, body.is_favorite, user)

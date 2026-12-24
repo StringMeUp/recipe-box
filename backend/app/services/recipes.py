@@ -1,6 +1,7 @@
 from datetime import UTC
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Recipe, Tag, User, favorites
@@ -106,6 +107,27 @@ def delete_recipe(db: Session, recipe_id: int, user: User) -> None:
     # The database's cascades remove its recipe_tags and favorites rows.
     db.delete(_find_own(db, recipe_id, user))
     db.commit()
+
+
+def set_favorite(db: Session, recipe_id: int, is_favorite: bool, user: User) -> RecipeOut:
+    """Saves or removes the user's favorite. Any recipe can be a favorite."""
+    _find(db, recipe_id)  # 404 for a missing recipe
+    if is_favorite:
+        # Saving it twice keeps one row instead of failing on the primary key.
+        db.execute(
+            insert(favorites)
+            .values(user_id=user.id, recipe_id=recipe_id)
+            .on_conflict_do_nothing()
+        )
+    else:
+        # Deleting a row that isn't there simply deletes nothing.
+        db.execute(
+            delete(favorites).where(
+                favorites.c.user_id == user.id, favorites.c.recipe_id == recipe_id
+            )
+        )
+    db.commit()
+    return get_recipe(db, recipe_id, user)
 
 
 def _find(db: Session, recipe_id: int) -> Recipe:

@@ -174,6 +174,10 @@ curl localhost:8000/api/recipes            # 200 {"items":[...],"total":1}, newe
 curl 'localhost:8000/api/recipes?tag=Breakfast&q=eggs&limit=10'   # filters combine; total counts all matches
 curl 'localhost:8000/api/recipes?mine=true' -H "Authorization: Bearer $TOKEN"   # only your recipes (401 without a login)
 curl localhost:8000/api/recipes/1          # 200 the recipe (use the id from above)
+curl -X PUT localhost:8000/api/recipes/1/favorite -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"is_favorite": true}'                # 200 the recipe with "is_favorite": true; false removes it
+curl 'localhost:8000/api/recipes?favorites=true' -H "Authorization: Bearer $TOKEN"   # only your favorites
+curl localhost:8000/api/tags               # 200 [{"id":1,"name":"Breakfast"}, ...] the five tags
 curl -i -X DELETE localhost:8000/api/recipes/1 -H "Authorization: Bearer $TOKEN"   # 204
 ```
 
