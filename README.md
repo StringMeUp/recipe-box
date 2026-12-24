@@ -268,13 +268,13 @@ This project uses **spec-driven development**. The constitution in `specs/` is t
 
 - [specs/mission.md](specs/mission.md): what the app does, for whom, and what's out of scope
 - [specs/tech-stack.md](specs/tech-stack.md): tools, data model, API, access rules, n8n and deployment
-- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 22 steps
+- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 23 steps
 
 Every step follows the same loop:
 
 1. A branch `feature/phase-<N>-<M>-<name>` from `main`.
 2. A spec folder `specs/YYYY-MM-DD-<name>/` with `requirements.md`, `plan.md` and `validation.md`, reviewed before any code.
-3. Small commits, one per task group in the plan.
+3. Two commits: the spec, then the code with its tests and docs (a third only if extremely necessary).
 4. Every check in `validation.md` passes, then a pull request that merges into `main`.
 
 The code is written with Claude Code, following the rules in [CLAUDE.md](CLAUDE.md), and reviewed by the author.
