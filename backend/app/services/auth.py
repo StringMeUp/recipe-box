@@ -1,8 +1,9 @@
+import secrets
 from datetime import UTC, datetime, timedelta
 
 import jwt
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
 from pwdlib import PasswordHash
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -18,6 +19,8 @@ TOKEN_LIFETIME = timedelta(hours=24)
 password_hash = PasswordHash.recommended()  # Argon2
 # auto_error=False: a missing header reaches get_current_user, which answers 401.
 bearer = HTTPBearer(auto_error=False)
+# The import's key. Also auto_error=False, so a missing key is our own 401.
+ingest_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
 class EmailTakenError(Exception):
@@ -87,6 +90,16 @@ def get_optional_user(
     if credentials is None:
         return None
     return _user_from_token(db, credentials.credentials)
+
+
+def require_ingest_key(key: str | None = Depends(ingest_key_header)) -> None:
+    """The key check for the import: only n8n knows INGEST_API_KEY."""
+    expected = get_settings().ingest_api_key
+    # compare_digest takes the same time however many characters match, so the
+    # key can't be guessed one character at a time. Bytes, because it refuses
+    # non-ASCII text.
+    if key is None or not secrets.compare_digest(key.encode(), expected.encode()):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing or wrong API key")
 
 
 def _user_from_token(db: Session, token: str) -> User:

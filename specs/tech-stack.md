@@ -99,12 +99,13 @@ Details:
 
 ## n8n
 
-- `n8n/import-recipes.json` (step 6.1) has three triggers: once a day, by hand, and the webhook `POST /webhook/import-recipes`. The webhook does nothing unless the header `X-Webhook-Secret` equals `IMPORT_WEBHOOK_SECRET`.
+- `n8n/import-recipes.json` (step 5.1) has three triggers: once a day, by hand, and the webhook `POST /webhook/import-recipes`. The webhook does nothing unless the header `X-Webhook-Secret` equals `IMPORT_WEBHOOK_SECRET`.
 - It calls `https://www.themealdb.com/api/json/v1/1/random.php` 3 times, turns each meal into the import body, and sends it to `POST /api/recipes/import` with the ingest key.
   - Ingredients: one line per filled `strMeasure` + `strIngredient` pair.
   - Tags from `strCategory`: Breakfast → Breakfast; Dessert → Dessert; Starter and Side → Starter; Vegetarian and Vegan → Vegetarian; everything else → Main.
 - Key `1` is TheMealDB's test key, which it allows "for educational use". There are no stated rate limits.
 - The workflow reads its addresses and keys from environment variables, so the exported file contains no secrets. Anyone who can edit workflows can read those variables, so n8n has one user.
+- n8n 2.x blocks `$env` in nodes by default, so its container sets `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` and gets `BACKEND_URL`, `INGEST_API_KEY` and `IMPORT_WEBHOOK_SECRET` from `.env`.
 
 ### On Render (step 9.2)
 
@@ -136,7 +137,7 @@ Details:
 
 - `DATABASE_URL`, `CORS_ORIGINS` (1.3)
 - `JWT_SECRET` (3.1)
-- `INGEST_API_KEY` (6.1)
-- `BACKEND_URL`, `IMPORT_WEBHOOK_SECRET`: read by n8n (6.1)
+- `INGEST_API_KEY` (5.1)
+- `BACKEND_URL`, `IMPORT_WEBHOOK_SECRET`: read by n8n (5.1)
 - `MCP_EMAIL`, `MCP_PASSWORD`, `API_URL` (7.1)
 - `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (8.1)

@@ -45,6 +45,8 @@ jobs:
       CORS_ORIGINS: http://localhost:5173
       # A test value, not a secret: it only signs tokens inside this job.
       JWT_SECRET: ci-test-jwt-secret-at-least-32-characters
+      # Also a test value: the import tests send it as X-API-Key.
+      INGEST_API_KEY: ci-test-ingest-key
 
     steps:
       - uses: actions/checkout@v6
