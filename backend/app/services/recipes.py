@@ -1,6 +1,7 @@
 from datetime import UTC
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Recipe, Tag, User, favorites
@@ -17,21 +18,61 @@ class NotOwnerError(Exception):
     """Someone else's recipe, or an imported one, which belongs to no one."""
 
 
+class LoginRequiredError(Exception):
+    """A filter for "my" recipes or favorites, asked for without a login."""
+
+
 class UnknownTagError(Exception):
     def __init__(self, name: str):
         super().__init__(f"Unknown tag: {name}")
 
 
-def list_recipes(db: Session, user: User | None) -> RecipeList:
-    """The newest recipes first. Filters and paging come in step 4.2."""
+def list_recipes(
+    db: Session,
+    user: User | None,
+    *,
+    tag: str | None = None,
+    q: str | None = None,
+    mine: bool = False,
+    favorites_only: bool = False,
+    limit: int = PAGE_SIZE,
+    offset: int = 0,
+) -> RecipeList:
+    """The newest recipes first, one page of them, with every given filter applied."""
+    if (mine or favorites_only) and user is None:
+        raise LoginRequiredError
+
+    # One list of conditions, used for both the page and the total.
+    conditions = []
+    if tag:  # an empty tag means no filter
+        if db.scalar(select(Tag.id).where(Tag.name == tag)) is None:
+            raise UnknownTagError(tag)
+        conditions.append(Recipe.tags.any(Tag.name == tag))
+    if q and q.strip():  # a blank search means no filter
+        # @@ asks whether the stored tsvector matches the query. 'english'
+        # stems the words the same way search_vector was built.
+        conditions.append(
+            Recipe.search_vector.op("@@")(func.websearch_to_tsquery("english", q))
+        )
+    if mine:
+        conditions.append(Recipe.owner_id == user.id)
+    if favorites_only:
+        conditions.append(
+            Recipe.id.in_(
+                select(favorites.c.recipe_id).where(favorites.c.user_id == user.id)
+            )
+        )
+
     recipes = db.scalars(
         select(Recipe)
+        .where(*conditions)
         .options(selectinload(Recipe.tags))  # all tags in one extra query
         # id breaks ties between recipes created in the same transaction
         .order_by(Recipe.created_at.desc(), Recipe.id.desc())
-        .limit(PAGE_SIZE)
+        .limit(limit)
+        .offset(offset)
     ).all()
-    total = db.scalar(select(func.count()).select_from(Recipe))
+    total = db.scalar(select(func.count()).select_from(Recipe).where(*conditions))
     favorite_ids = _favorite_ids(db, user, [recipe.id for recipe in recipes])
     return RecipeList(
         items=[_to_out(recipe, user, favorite_ids) for recipe in recipes],
@@ -66,6 +107,27 @@ def delete_recipe(db: Session, recipe_id: int, user: User) -> None:
     # The database's cascades remove its recipe_tags and favorites rows.
     db.delete(_find_own(db, recipe_id, user))
     db.commit()
+
+
+def set_favorite(db: Session, recipe_id: int, is_favorite: bool, user: User) -> RecipeOut:
+    """Saves or removes the user's favorite. Any recipe can be a favorite."""
+    _find(db, recipe_id)  # 404 for a missing recipe
+    if is_favorite:
+        # Saving it twice keeps one row instead of failing on the primary key.
+        db.execute(
+            insert(favorites)
+            .values(user_id=user.id, recipe_id=recipe_id)
+            .on_conflict_do_nothing()
+        )
+    else:
+        # Deleting a row that isn't there simply deletes nothing.
+        db.execute(
+            delete(favorites).where(
+                favorites.c.user_id == user.id, favorites.c.recipe_id == recipe_id
+            )
+        )
+    db.commit()
+    return get_recipe(db, recipe_id, user)
 
 
 def _find(db: Session, recipe_id: int) -> Recipe:

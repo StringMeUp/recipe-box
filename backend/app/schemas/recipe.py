@@ -46,6 +46,12 @@ class RecipeIn(BaseModel):
         return value
 
 
+class FavoriteIn(BaseModel):
+    """The body of PUT /api/recipes/{id}/favorite."""
+
+    is_favorite: bool
+
+
 class RecipeOut(BaseModel):
     id: int
     title: str

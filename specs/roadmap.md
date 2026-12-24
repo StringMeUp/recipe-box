@@ -54,14 +54,14 @@ Done when users can register, log in and log out, routes are protected, and ther
 - Register and login pages, log out, and the token in `services/api.js`
 - Protected pages send a visitor to the login page; Vitest tests
 
-## Phase 4: Core backend (Sun 27 – Mon 28 Dec)
+## Phase 4: Core backend (Sun 27 – Mon 28 Dec) ✅
 Done when the API endpoints for the main entities are validated and tested.
 
 ### 4.1 Recipes CRUD API (Sun 27 Dec) ✅
 - Create, read, update and delete recipes, with validation; only the owner changes a recipe
 - Tests for `401`, `403`, `404`, `422` and each successful action
 
-### 4.2 List, filters and favorites API (Mon 28 Dec)
+### 4.2 List, filters and favorites API (Mon 28 Dec) ✅
 - Tags, text search, "mine", "favorites" and paging; favorites for each user; `GET /api/tags`
 - Tests for each filter, paging and two users' favorites
 
