@@ -7,7 +7,7 @@ function RecipeCard({ recipe }) {
   return (
     <Link
       to={`/recipes/${recipe.id}`}
-      className="flex flex-col overflow-hidden rounded-lg border border-gray-200 hover:shadow-md"
+      className="flex w-full flex-col overflow-hidden rounded-lg border border-gray-200 hover:shadow-md"
     >
       <RecipeImage recipe={recipe} />
       <div className="flex flex-1 flex-col gap-2 p-3">
