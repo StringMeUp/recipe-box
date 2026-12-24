@@ -10,6 +10,20 @@
         "--viewport-size=1280x800",
         "--output-dir=.playwright-mcp"
       ]
+    },
+    "recipe-box": {
+      "command": "backend/.venv/bin/python",
+      "args": [
+        "-m",
+        "app.mcp_server"
+      ],
+      "env": {
+        "PYTHONPATH": "backend"
+      }
+    },
+    "n8n-mcp": {
+      "type": "http",
+      "url": "http://localhost:5678/mcp-server/http"
     }
   }
 }
