@@ -57,7 +57,7 @@ Done when users can register, log in and log out, routes are protected, and ther
 ## Phase 4: Core backend (Sun 27 – Mon 28 Dec)
 Done when the API endpoints for the main entities are validated and tested.
 
-### 4.1 Recipes CRUD API (Sun 27 Dec)
+### 4.1 Recipes CRUD API (Sun 27 Dec) ✅
 - Create, read, update and delete recipes, with validation; only the owner changes a recipe
 - Tests for `401`, `403`, `404`, `422` and each successful action
 
