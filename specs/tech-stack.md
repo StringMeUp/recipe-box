@@ -12,6 +12,7 @@ Don't add, swap or remove tools without changing this file first, with the user'
 - **Automation:** n8n 2.49.9, in Docker on the Mac, and on Render from step 9.2
 - **AI:** `anthropic` SDK in the backend for "Ask" (step 8.1); the model comes from `ANTHROPIC_MODEL`
 - **AI access:** MCP Python SDK (`mcp`) and `httpx`, a local stdio server (step 7.1)
+- **UI check:** Playwright MCP (`@playwright/mcp` 0.0.88, run with `npx`), a local tool for Claude Code only, used by the `/ui-check` skill (step 6.2)
 - **Deployment:** Render free plan, managed by Terraform
 - **CI/CD:** GitHub Actions: tests on every pull request, deploy and health check on every merge to `main`
 

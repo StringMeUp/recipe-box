@@ -1,6 +1,6 @@
 # Roadmap
 
-Ten phases, as set by the course's "Requirements and Grading", split into 22 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
+Ten phases, as set by the course's "Requirements and Grading", split into 23 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
 
 A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. The plan finishes on **Sat 2 January 2027**. Sun 3 January is the reserve day. The course deadline is Sun 10 January.
 
@@ -80,7 +80,11 @@ Done when there are React pages for the main entities, using the API.
 ### 6.1 Recipe list and recipe page (Tue 29 Dec) ✅
 - Card grid, tag filter, search, "Load more", the recipe page, and loading, empty and error states
 
-### 6.2 Recipe forms and favorites (Tue 29 Dec)
+### 6.2 Playwright MCP UI check (Tue 29 Dec)
+- Playwright MCP in `.mcp.json` and a `/ui-check` skill that opens the running app, clicks through it, reads console errors and takes desktop and phone screenshots
+- `CLAUDE.md` runs it before every hand-over that touches the app
+
+### 6.3 Recipe forms and favorites (Tue 29 Dec)
 - Create and edit forms with clear errors, delete with confirmation, the heart button, "My recipes" and "My favorites"
 
 ## Phase 7: MCP server (Wed 30 Dec)
