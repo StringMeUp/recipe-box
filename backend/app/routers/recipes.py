@@ -2,7 +2,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -28,15 +28,33 @@ def http_errors() -> Iterator[None]:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "You can only change your own recipes"
         ) from None
+    except recipes.LoginRequiredError:
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Log in to see your own recipes or favorites",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from None
     except recipes.UnknownTagError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from None
 
 
 @router.get("", response_model=RecipeList)
 def list_recipes(
-    db: Session = Depends(get_db), user: User | None = Depends(get_optional_user)
+    tag: str | None = None,
+    q: str | None = None,
+    mine: bool = False,
+    favorites: bool = False,
+    limit: Annotated[int, Query(ge=1, le=50)] = recipes.PAGE_SIZE,
+    # Capped like the ids, so a huge number gives 422 instead of a database error.
+    offset: Annotated[int, Query(ge=0, le=2_147_483_647)] = 0,
+    db: Session = Depends(get_db),
+    user: User | None = Depends(get_optional_user),
 ) -> RecipeList:
-    return recipes.list_recipes(db, user)
+    with http_errors():
+        return recipes.list_recipes(
+            db, user, tag=tag, q=q, mine=mine, favorites_only=favorites,
+            limit=limit, offset=offset,
+        )
 
 
 @router.get("/{recipe_id}", response_model=RecipeOut)
