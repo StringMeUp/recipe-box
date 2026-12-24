@@ -55,15 +55,6 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
   return response.status === 204 ? null : response.json()
 }
 
-export async function checkHealth() {
-  try {
-    const response = await fetch(`${API_URL}/api/health`)
-    return response.ok
-  } catch {
-    return false
-  }
-}
-
 // Register and log in send no token: a wrong password must show an error, not log out.
 export function register(email, password) {
   return request('/auth/register', { method: 'POST', body: { email, password }, auth: false })
@@ -84,4 +75,22 @@ export function logout() {
 
 export function getMe() {
   return request('/auth/me')
+}
+
+export function getTags() {
+  return request('/tags')
+}
+
+// Only filters with a value go into the query string, so "All" sends no tag at all.
+export function getRecipes({ tag, q, limit, offset } = {}) {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries({ tag, q, limit, offset })) {
+    if (value !== undefined && value !== null && value !== '') params.set(key, value)
+  }
+  const query = params.toString()
+  return request(query ? `/recipes?${query}` : '/recipes')
+}
+
+export function getRecipe(id) {
+  return request(`/recipes/${id}`)
 }

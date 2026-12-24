@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 5.1 (daily recipe import). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, users can register, log in and log out; the recipe pages come in step 6.1. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 6.1 (recipe list and recipe page). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes and open a recipe page, and users can register, log in and log out; writing recipes and favorites come in step 6.2. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -220,9 +220,17 @@ npm install
 npm run dev   # http://localhost:5173
 ```
 
-The page calls `GET /api/health` once on load and shows "API: connected" or "API: unreachable".
+The home page is the recipe list, newest first, 12 at a time with "Load more". If it's empty, run the n8n workflow by hand (above) to import some recipes.
+
+- The tag buttons and the search box narrow the list. The search runs when you press Enter or "Search", over title, description and ingredients. Both go into the address, for example http://localhost:5173/?tag=Dessert&q=chocolate, so a reload or a shared link keeps them.
+- A card opens the recipe page at `/recipes/<id>`, with the ingredients and numbered steps. An unknown id shows "Recipe not found".
+- When the API can't be reached, the list shows "Could not reach the server.".
 
 The header has "Log in" and "Register". Register at http://localhost:5173/register: a new account is logged in at once and the header shows its email. "Log out" deletes the login token from the browser's `localStorage` (DevTools → Application → Local Storage, key `token`). When the API answers `401` to a request with a token, for example after the token's 24 hours, the token is deleted and the login page is shown.
+
+### Everything at once
+
+After the one-time setup above, `.claude/skills/run-app/scripts/run.sh` starts Postgres and n8n, applies the migrations, and runs the backend and the frontend together. Ctrl+C stops the backend and the frontend; `docker compose stop` stops Docker. In Claude Code, `/run-app` does the same in the background and waits until both answer.
 
 ## Tests
 

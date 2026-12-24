@@ -77,7 +77,7 @@ Done when the workflow runs against the app and its export is in the repository.
 ## Phase 6: Core frontend (Tue 29 Dec)
 Done when there are React pages for the main entities, using the API.
 
-### 6.1 Recipe list and recipe page (Tue 29 Dec)
+### 6.1 Recipe list and recipe page (Tue 29 Dec) ✅
 - Card grid, tag filter, search, "Load more", the recipe page, and loading, empty and error states
 
 ### 6.2 Recipe forms and favorites (Tue 29 Dec)
