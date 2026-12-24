@@ -15,6 +15,7 @@ Course project for **IT 502 AI-Driven Software Engineering** at International Bu
 - [Repository layout](#repository-layout)
 - [Run it locally](#run-it-locally)
 - [Tests](#tests)
+- [UI check](#ui-check)
 - [MCP server](#mcp-server)
 - [Live app](#live-app)
 - [How this project is built](#how-this-project-is-built)
@@ -54,7 +55,7 @@ The full API, with every endpoint and its rules, is in [specs/tech-stack.md](spe
 - **Database:** PostgreSQL 17
 - **Frontend:** React 19, Vite, Tailwind CSS 4, React Router
 - **Login:** JWT (PyJWT), Argon2 password hashes (`pwdlib`)
-- **Tests:** pytest, Vitest and React Testing Library
+- **Tests:** pytest, Vitest and React Testing Library; a UI check by Claude Code with Playwright MCP
 - **Automation:** n8n
 - **AI:** Claude through the `anthropic` SDK; an MCP server built with the MCP Python SDK
 - **Hosting:** Render free plan, created with Terraform
@@ -246,6 +247,12 @@ npm test
 ```
 
 Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`. The result shows on the pull request as a green tick or a red cross.
+
+## UI check
+
+Before every hand-over that touches the app, Claude Code runs `/ui-check` (`.claude/skills/ui-check/SKILL.md`). It starts the app if needed, then drives a visible Chromium window, so you can watch it, through Playwright MCP (`.mcp.json`, `@playwright/mcp` pinned to 0.0.88): it opens every page, registers a throwaway `ui-check-…@example.com` user, logs in and out, tries the step's new flow, reads console errors and failed requests, and takes desktop (1280×800) and phone (390×844) screenshots into `.playwright-mcp/` (git-ignored). It reports each page as ok or broken and changes no code.
+
+It needs Node (for `npx`) and the one-time setup from [Run it locally](#run-it-locally). Once per machine, install its browser with `npx -y @playwright/mcp@0.0.88 install-browser chromium`. The first time, approve the project's `playwright` MCP server when Claude Code asks, or with `/mcp`. Then type `/ui-check` in Claude Code.
 
 ## MCP server
 

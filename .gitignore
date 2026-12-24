@@ -35,3 +35,6 @@ crash.log
 
 # Personal Claude Code settings
 .claude/settings.local.json
+
+# Playwright MCP screenshots and logs (step 6.2)
+.playwright-mcp/

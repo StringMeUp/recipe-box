@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.88",
+        "--isolated",
+        "--browser=chromium",
+        "--viewport-size=1280x800",
+        "--output-dir=.playwright-mcp"
+      ]
+    }
+  }
+}
