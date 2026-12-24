@@ -7,9 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.schemas.recipe import FavoriteIn, RecipeIn, RecipeList, RecipeOut
+from app.schemas.recipe import FavoriteIn, ImportIn, ImportOut, RecipeIn, RecipeList, RecipeOut
 from app.services import recipes
-from app.services.auth import get_current_user, get_optional_user
+from app.services.auth import get_current_user, get_optional_user, require_ingest_key
 
 router = APIRouter(prefix="/recipes", tags=["recipes"])
 
@@ -75,6 +75,21 @@ def create_recipe(
 ) -> RecipeOut:
     with http_errors():
         return recipes.create_recipe(db, body, user)
+
+
+@router.post(
+    "/import",
+    status_code=status.HTTP_201_CREATED,
+    response_model=ImportOut,
+    responses={200: {"model": ImportOut, "description": "Already imported, unchanged"}},
+    dependencies=[Depends(require_ingest_key)],
+)
+def import_recipe(body: ImportIn, response: Response, db: Session = Depends(get_db)) -> ImportOut:
+    with http_errors():
+        result = recipes.import_recipe(db, body)
+    if not result.created:
+        response.status_code = status.HTTP_200_OK
+    return result
 
 
 @router.put("/{recipe_id}", response_model=RecipeOut)

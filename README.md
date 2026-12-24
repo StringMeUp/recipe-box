@@ -152,7 +152,7 @@ curl http://localhost:8000/api/health   # {"status":"ok"}
 
 `alembic upgrade head` creates the tables in `recipes` from the migrations in `backend/alembic/versions/`, including the five tags. Run it again after pulling a change that adds a migration. `alembic downgrade base` removes them all. Run `pip install -r requirements.txt` again after pulling a change to `requirements.txt`.
 
-The backend refuses to start without `JWT_SECRET`, which signs login tokens. `.env.example` has a local value; use at least 32 characters.
+The backend refuses to start without `JWT_SECRET`, which signs login tokens, or `INGEST_API_KEY`, which n8n sends to import recipes. `.env.example` has local values; use at least 32 characters for `JWT_SECRET`.
 
 Try the login API (http://localhost:8000/docs shows the same endpoints, with an "Authorize" button for the token):
 
@@ -179,6 +179,16 @@ curl -X PUT localhost:8000/api/recipes/1/favorite -H "Authorization: Bearer $TOK
 curl 'localhost:8000/api/recipes?favorites=true' -H "Authorization: Bearer $TOKEN"   # only your favorites
 curl localhost:8000/api/tags               # 200 [{"id":1,"name":"Breakfast"}, ...] the five tags
 curl -i -X DELETE localhost:8000/api/recipes/1 -H "Authorization: Bearer $TOKEN"   # 204
+```
+
+Import a recipe the way n8n does, with the ingest key from `.env` instead of a login. An imported recipe belongs to no one, so nobody can change or delete it. Sending the same `external_id` again changes nothing:
+
+```bash
+curl -i -X POST localhost:8000/api/recipes/import -H 'X-API-Key: local-ingest-key' -H 'Content-Type: application/json' \
+  -d '{"external_id": "52772", "title": "Teriyaki Chicken Casserole", "ingredients": "3/4 cup soy sauce\n2 chicken breasts", "steps": "Bake 35 minutes", "image_url": "https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg", "tags": ["Main"]}'
+                                            # 201, the recipe with "owner_id": null and "created": true
+                                            # the same again: 200, the stored recipe with "created": false
+                                            # a wrong or missing X-API-Key: 401
 ```
 
 ### Frontend

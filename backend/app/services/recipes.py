@@ -5,7 +5,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Recipe, Tag, User, favorites
-from app.schemas.recipe import RecipeIn, RecipeList, RecipeOut
+from app.schemas.recipe import ImportIn, ImportOut, RecipeIn, RecipeList, RecipeOut
 
 PAGE_SIZE = 20
 
@@ -91,6 +91,33 @@ def create_recipe(db: Session, data: RecipeIn, user: User) -> RecipeOut:
     db.add(recipe)
     db.commit()
     return get_recipe(db, recipe.id, user)
+
+
+def import_recipe(db: Session, data: ImportIn) -> ImportOut:
+    """Saves an imported recipe once. A second call with its external_id changes nothing."""
+    tags = _tags_by_name(db, data.tags)  # before the insert: an unknown tag saves nothing
+    # ON CONFLICT DO NOTHING lets the database decide, so two imports of the
+    # same meal at once still make one row. RETURNING gives the new id, or
+    # nothing when the row already existed.
+    new_id = db.scalar(
+        insert(Recipe)
+        .values(
+            external_id=data.external_id,
+            title=data.title,
+            ingredients=data.ingredients,
+            steps=data.steps,
+            image_url=data.image_url,
+        )  # owner_id stays null: an imported recipe belongs to no one
+        .on_conflict_do_nothing(index_elements=[Recipe.external_id])
+        .returning(Recipe.id)
+    )
+    if new_id is None:
+        existing_id = db.scalar(select(Recipe.id).where(Recipe.external_id == data.external_id))
+        return ImportOut(**get_recipe(db, existing_id, None).model_dump(), created=False)
+
+    db.get(Recipe, new_id).tags = tags
+    db.commit()
+    return ImportOut(**get_recipe(db, new_id, None).model_dump(), created=True)
 
 
 def update_recipe(db: Session, recipe_id: int, data: RecipeIn, user: User) -> RecipeOut:

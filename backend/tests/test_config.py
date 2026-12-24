@@ -7,6 +7,7 @@ from app.config import Settings
 def make_settings(**values) -> Settings:
     # _env_file=None: only the values given here count, not the repo's .env
     values.setdefault("jwt_secret", "test-secret")
+    values.setdefault("ingest_api_key", "test-ingest-key")
     return Settings(_env_file=None, **values)
 
 
@@ -46,3 +47,13 @@ def test_settings_without_jwt_secret_do_not_load(monkeypatch):
     monkeypatch.delenv("JWT_SECRET", raising=False)
     with pytest.raises(ValidationError, match="jwt_secret"):
         Settings(_env_file=None, database_url="postgresql+psycopg://app:app@localhost/recipes")
+
+
+def test_settings_without_ingest_api_key_do_not_load(monkeypatch):
+    monkeypatch.delenv("INGEST_API_KEY", raising=False)
+    with pytest.raises(ValidationError, match="ingest_api_key"):
+        Settings(
+            _env_file=None,
+            database_url="postgresql+psycopg://app:app@localhost/recipes",
+            jwt_secret="test-secret",
+        )

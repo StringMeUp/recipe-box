@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     # Signs login tokens. No default: without it the backend refuses to start,
     # so tokens are never signed with a value anyone could know.
     jwt_secret: str = Field(min_length=1)
+    # n8n sends this as X-API-Key to import recipes. No default either, so the
+    # import endpoint is never open with a key anyone could know.
+    ingest_api_key: str = Field(min_length=1)
 
     @field_validator("database_url")
     @classmethod
