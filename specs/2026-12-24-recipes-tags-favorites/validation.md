@@ -15,4 +15,4 @@ pytest -v
 - [x] Each new test fails when its constraint, cascade or weight is removed on purpose (then put back)
 - [x] A test run leaves no rows behind in `recipes_test` and doesn't touch `recipes`
 - [x] The roadmap shows phase 1 ✅, and the 2.1 validation has its CI box ticked
-- [ ] The CI backend job passes on the pushed pull request (user confirms)
+- [x] The CI backend job passes on the pushed pull request (user confirms)
