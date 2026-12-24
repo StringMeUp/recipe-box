@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 1.4 (frontend skeleton). Postgres, n8n, the FastAPI backend and the React frontend all run locally; the frontend's one page shows whether the API answers. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 3.2 (login pages). Postgres, n8n, the FastAPI backend and the React frontend all run locally. Users can register, log in and log out in the browser; the home page shows whether the API answers. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -176,6 +176,8 @@ npm run dev   # http://localhost:5173
 ```
 
 The page calls `GET /api/health` once on load and shows "API: connected" or "API: unreachable".
+
+The header has "Log in" and "Register". Register at http://localhost:5173/register: a new account is logged in at once and the header shows its email. "Log out" deletes the login token from the browser's `localStorage` (DevTools → Application → Local Storage, key `token`). When the API answers `401` to a request with a token, for example after the token's 24 hours, the token is deleted and the login page is shown.
 
 ## Tests
 
