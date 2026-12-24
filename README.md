@@ -165,6 +165,16 @@ curl localhost:8000/api/auth/me -H "Authorization: Bearer $TOKEN"        # 200 {
 curl -i localhost:8000/api/auth/me                                       # 401
 ```
 
+Then write a recipe with that token and read it back. Anyone can read; only the owner can change or delete it:
+
+```bash
+curl -X POST localhost:8000/api/recipes -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"title": "Pancakes", "ingredients": "200 g flour\n2 eggs", "steps": "Mix\nFry", "cook_minutes": 20, "tags": ["Breakfast"]}'   # 201, the recipe with its id
+curl localhost:8000/api/recipes            # 200 {"items":[...],"total":1}, newest first
+curl localhost:8000/api/recipes/1          # 200 the recipe (use the id from above)
+curl -i -X DELETE localhost:8000/api/recipes/1 -H "Authorization: Bearer $TOKEN"   # 204
+```
+
 ### Frontend
 
 With the backend running (above):
