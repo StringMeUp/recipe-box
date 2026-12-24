@@ -6,7 +6,7 @@ Before any work, read `specs/mission.md`, `specs/tech-stack.md` and `specs/roadm
 The roadmap follows the course's 10 phases. Each phase is split into steps numbered `<phase>.<step>`, such as 4.2. Each step has its own spec, branch and pull request, and never covers two phases.
 
 1. Take the next step in `specs/roadmap.md` without a ✅ and branch from an up-to-date `main`: `feature/phase-<N>-<M>-<short-name>`, for example `feature/phase-4-1-recipes-api`.
-2. **Ask the user** about anything the constitution leaves open. Then write `specs/YYYY-MM-DD-<short-name>/` with `requirements.md` (context, scope in and out, decisions), `plan.md` (at most 3 numbered task groups, each ending in a commit; tests go in the same group as the code they test) and `validation.md` (checks to pass before merging). Keep them short.
+2. **Ask the user** about anything the constitution leaves open. Then write `specs/YYYY-MM-DD-<short-name>/` with `requirements.md` (context, scope in and out, decisions), `plan.md` (at most 3 numbered task groups, each ending in a commit; tests go in the same group as the code they test) and `validation.md` (checks Claude runs before handing over; no box for CI, whose result shows on the pull request). Keep them short.
 3. **Stop for review.** Write code only after the user approves.
 4. Build it group by group from `plan.md`, with one commit per group. With the spec commit and the wrap-up in step 6, a step has 2 to 4 commits.
 5. Run every check in `validation.md` and report failures as they are.
@@ -18,6 +18,7 @@ The roadmap follows the course's 10 phases. Each phase is split into steps numbe
 - Never read, print or commit `.env`, `*.tfvars` or Terraform state. `.env.example` shows the variable names.
 - Never ask for an API key, password or connection string in the chat. If the user pastes one, tell them to rotate it.
 - Each commit leaves the project working: code, its tests and its README change go in the same commit.
+- Anything left over from an earlier step, such as a tick or a small fix, goes into the next step's spec commit, never into a commit of its own.
 - Only the current step. No extra features or abstractions.
 - The API in `specs/tech-stack.md` is the contract. From step 6.1 on, `n8n/import-recipes.json` and the MCP server follow it, and the backend doesn't change it to suit them.
 - Prefer the simplest thing that meets the spec.

@@ -4,7 +4,7 @@ Don't add, swap or remove tools without changing this file first, with the user'
 
 ## Tools
 
-- **Backend:** Python 3.13, FastAPI, SQLAlchemy 2, Pydantic 2, `pydantic-settings`, psycopg 3
+- **Backend:** Python 3.13, FastAPI, SQLAlchemy 2, Pydantic 2 (with `email-validator` for email addresses), `pydantic-settings`, psycopg 3
 - **Login:** PyJWT for tokens, `pwdlib[argon2]` for password hashes
 - **Database:** PostgreSQL 17, schema owned by Alembic
 - **Frontend:** React 19 with Vite, JavaScript, Tailwind CSS 4, React Router
@@ -63,7 +63,7 @@ Tags are a fixed list, inserted by a migration: `Breakfast`, `Main`, `Starter`, 
 JSON only, under `/api`. Errors look like `{"detail": ...}`. Timestamps are UTC.
 
 - `GET /api/health` (open): `200 {"status":"ok"}`, or `503` when the database is down
-- `POST /api/auth/register` (open): body `{email, password}`, password at least 8 characters; `201 {id, email}`; `409` when the email exists
+- `POST /api/auth/register` (open): body `{email, password}`, password 8–128 characters; `201 {id, email}`; `409` when the email exists
 - `POST /api/auth/login` (open): body `{email, password}`; `200 {"access_token": "...", "token_type": "bearer"}`; `401` for a wrong email or password
 - `GET /api/auth/me` (login): `200 {id, email}`
 - `GET /api/tags` (open): `200` list of `{id, name}`
