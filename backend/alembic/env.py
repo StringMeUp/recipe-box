@@ -5,6 +5,7 @@ from sqlalchemy import pool
 
 from alembic import context
 
+import app.models  # noqa: F401  registers the tables on Base.metadata
 from app.config import get_settings
 from app.database import Base
 
