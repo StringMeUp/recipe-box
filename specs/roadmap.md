@@ -35,7 +35,7 @@ Done when the constitution and agent rules are committed, the backend, the React
 ## Phase 2: Database schema (Fri 25 – Sat 26 Dec)
 Done when all tables are created by migrations, with seed data and tests.
 
-### 2.1 Users and tags (Fri 25 Dec)
+### 2.1 Users and tags (Fri 25 Dec) ✅
 - The two tables, with the five tags as seed data
 - Tests for a unique email, the lower-case check and the seeded tags
 
