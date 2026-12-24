@@ -15,4 +15,4 @@ pytest -v
 - [x] `pytest` passes, the new schema tests included
 - [x] Each schema test fails when its constraint or seed row is removed on purpose (then put back)
 - [x] A test run leaves no rows behind in `recipes_test.users`, and doesn't touch `recipes`
-- [ ] The CI backend job passes on the pushed pull request (user confirms)
+- [x] The CI backend job passes on the pushed pull request (user confirms)
