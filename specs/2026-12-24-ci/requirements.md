@@ -9,6 +9,7 @@ Tests run only on the Mac so far. The constitution wants GitHub Actions to run t
 - `.github/workflows/ci.yml`, run on every pull request and on every push to `main`, with two jobs that run in parallel:
   - **backend:** Python 3.13, `pip install -r requirements.txt`, then `pytest`, against a Postgres 17 service container
   - **frontend:** Node 24, `npm ci`, `npm test`, then `npm run build`
+- `backend/tests/test_config.py`: the empty-`CORS_ORIGINS` test removes the variable first. It only skipped `.env`, so it failed wherever `CORS_ORIGINS` is a real variable, as in CI. Found by running the tests with CI's settings on the Mac.
 - README: the Tests section says what CI runs, and `.github/` no longer says "from step 1.7".
 
 ## Out of scope
