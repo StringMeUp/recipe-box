@@ -14,9 +14,11 @@ export function getToken() {
 }
 
 export class ApiError extends Error {
-  constructor(status, message) {
+  // fields: { title: "message", ... } for a 422 that names fields, otherwise {}.
+  constructor(status, message, fields = {}) {
     super(message)
     this.status = status
+    this.fields = fields
   }
 }
 
@@ -25,6 +27,18 @@ function errorMessage(status, detail) {
   if (typeof detail === 'string') return detail
   if (status === 422) return 'Please check the form and try again.'
   return `Something went wrong (${status}).`
+}
+
+// A FastAPI validation error is a list of {loc: ["body", "title"], msg: "..."}.
+// This keeps the first message for each field, so a form can show it in place.
+function fieldErrors(detail) {
+  const fields = {}
+  if (!Array.isArray(detail)) return fields
+  for (const error of detail) {
+    const name = error.loc?.[0] === 'body' ? error.loc[1] : null
+    if (name && !fields[name]) fields[name] = error.msg
+  }
+  return fields
 }
 
 async function request(path, { method = 'GET', body, auth = true } = {}) {
@@ -50,7 +64,11 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
   }
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))
-    throw new ApiError(response.status, errorMessage(response.status, data.detail))
+    throw new ApiError(
+      response.status,
+      errorMessage(response.status, data.detail),
+      fieldErrors(data.detail),
+    )
   }
   return response.status === 204 ? null : response.json()
 }
@@ -81,11 +99,14 @@ export function getTags() {
   return request('/tags')
 }
 
-// Only filters with a value go into the query string, so "All" sends no tag at all.
-export function getRecipes({ tag, q, limit, offset } = {}) {
+// Only filters with a value go into the query string, so "All" sends no tag at all,
+// and mine/favorites are sent only when true.
+export function getRecipes({ tag, q, mine, favorites, limit, offset } = {}) {
   const params = new URLSearchParams()
-  for (const [key, value] of Object.entries({ tag, q, limit, offset })) {
-    if (value !== undefined && value !== null && value !== '') params.set(key, value)
+  for (const [key, value] of Object.entries({ tag, q, mine, favorites, limit, offset })) {
+    if (value !== undefined && value !== null && value !== '' && value !== false) {
+      params.set(key, value)
+    }
   }
   const query = params.toString()
   return request(query ? `/recipes?${query}` : '/recipes')
@@ -93,4 +114,21 @@ export function getRecipes({ tag, q, limit, offset } = {}) {
 
 export function getRecipe(id) {
   return request(`/recipes/${id}`)
+}
+
+export function createRecipe(data) {
+  return request('/recipes', { method: 'POST', body: data })
+}
+
+export function updateRecipe(id, data) {
+  return request(`/recipes/${id}`, { method: 'PUT', body: data })
+}
+
+export function deleteRecipe(id) {
+  return request(`/recipes/${id}`, { method: 'DELETE' })
+}
+
+// Returns the recipe with its new is_favorite.
+export function setFavorite(id, isFavorite) {
+  return request(`/recipes/${id}/favorite`, { method: 'PUT', body: { is_favorite: isFavorite } })
 }

@@ -74,7 +74,7 @@ Done when the workflow runs against the app and its export is in the repository.
 - `POST /api/recipes/import` with the ingest key, and `n8n/import-recipes.json`
 - Tests for a new recipe, a duplicate, the tag mapping and a wrong key; README steps; a second run adds no duplicates
 
-## Phase 6: Core frontend (Tue 29 Dec)
+## Phase 6: Core frontend (Tue 29 Dec) ✅
 Done when there are React pages for the main entities, using the API.
 
 ### 6.1 Recipe list and recipe page (Tue 29 Dec) ✅
@@ -84,7 +84,7 @@ Done when there are React pages for the main entities, using the API.
 - Playwright MCP in `.mcp.json` and a `/ui-check` skill that opens the running app, clicks through it, reads console errors and takes desktop and phone screenshots
 - `CLAUDE.md` runs it before every hand-over that touches the app
 
-### 6.3 Recipe forms and favorites (Tue 29 Dec)
+### 6.3 Recipe forms and favorites (Tue 29 Dec) ✅
 - Create and edit forms with clear errors, delete with confirmation, the heart button, "My recipes" and "My favorites"
 
 ## Phase 7: MCP server (Wed 30 Dec)

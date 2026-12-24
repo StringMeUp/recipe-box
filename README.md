@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 6.1 (recipe list and recipe page). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes and open a recipe page, and users can register, log in and log out; writing recipes and favorites come in step 6.2. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 6.3 (recipe forms and favorites). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes and open a recipe page. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -228,6 +228,15 @@ The home page is the recipe list, newest first, 12 at a time with "Load more". I
 - When the API can't be reached, the list shows "Could not reach the server.".
 
 The header has "Log in" and "Register". Register at http://localhost:5173/register: a new account is logged in at once and the header shows its email. "Log out" deletes the login token from the browser's `localStorage` (DevTools → Application → Local Storage, key `token`). When the API answers `401` to a request with a token, for example after the token's 24 hours, the token is deleted and the login page is shown.
+
+Logged in, the header also has "New recipe", "My recipes" and "My favorites" (on a phone the email is hidden to make room):
+
+- **New recipe** (`/recipes/new`): one form with title, description, image URL, cooking minutes, servings, ingredients and steps (one per line), and up to 3 tags. Save checks the same rules as the API and shows each problem under its field; after saving, the new recipe's page opens.
+- **Edit and Delete** appear on the page of your own recipe. Edit (`/recipes/<id>/edit`) opens the same form, filled in; for someone else's or an imported recipe it says "You can only edit your own recipes.". Delete asks "Delete this recipe?" in place; "Yes, delete" removes it and opens "My recipes".
+- **The heart** (♡ / ♥) on every card and on the recipe page saves or removes a favorite. A visitor who clicks it goes to the login page first.
+- **My recipes** (`/my-recipes`) and **My favorites** (`/favorites`) are the same list as the home page, with tags, search and "Load more", but only your recipes or your favorites. A recipe unfavorited there disappears at the next load.
+
+These pages send a visitor to the login page, and back to the page after logging in.
 
 ### Everything at once
 

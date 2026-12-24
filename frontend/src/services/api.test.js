@@ -1,12 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  createRecipe,
+  deleteRecipe,
   getMe,
   getRecipes,
   getToken,
   login,
   logout,
   register,
+  setFavorite,
   setUnauthorizedHandler,
+  updateRecipe,
 } from './api.js'
 
 function reply(status, body) {
@@ -105,5 +109,69 @@ describe('api', () => {
       offset: '0',
     })
     expect(fetchMock.mock.calls[1][0]).toMatch(/\/api\/recipes$/)
+  })
+
+  it('sends mine and favorites only when they are true', async () => {
+    fetchMock.mockResolvedValue(reply(200, { items: [], total: 0 }))
+
+    await getRecipes({ mine: true, favorites: false, limit: 12 })
+    await getRecipes({ favorites: true })
+
+    const params = (call) => Object.fromEntries(new URL(fetchMock.mock.calls[call][0]).searchParams)
+    expect(params(0)).toEqual({ mine: 'true', limit: '12' })
+    expect(params(1)).toEqual({ favorites: 'true' })
+  })
+
+  it('gives the field errors of a 422 by field name', async () => {
+    fetchMock.mockResolvedValueOnce(
+      reply(422, {
+        detail: [
+          { loc: ['body', 'title'], msg: 'String should have at least 1 character' },
+          { loc: ['body', 'title'], msg: 'A second message' },
+          { loc: ['body', 'servings'], msg: 'Input should be less than or equal to 50' },
+        ],
+      }),
+    )
+
+    const error = await createRecipe({}).catch((err) => err)
+
+    expect(error.status).toBe(422)
+    expect(error.fields).toEqual({
+      title: 'String should have at least 1 character',
+      servings: 'Input should be less than or equal to 50',
+    })
+  })
+
+  it('creates, updates, deletes and favorites with the right method and body', async () => {
+    localStorage.setItem('token', 'abc')
+    fetchMock
+      .mockResolvedValueOnce(reply(201, { id: 5 }))
+      .mockResolvedValueOnce(reply(200, { id: 5 }))
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 204,
+        json: async () => {
+          throw new Error()
+        },
+      })
+      .mockResolvedValueOnce(reply(200, { id: 5, is_favorite: true }))
+
+    expect(await createRecipe({ title: 'Soup' })).toEqual({ id: 5 })
+    await updateRecipe(5, { title: 'Soup 2' })
+    expect(await deleteRecipe(5)).toBeNull()
+    expect(await setFavorite(5, true)).toEqual({ id: 5, is_favorite: true })
+
+    const calls = fetchMock.mock.calls.map(([url, options]) => [
+      new URL(url).pathname,
+      options.method,
+      options.body && JSON.parse(options.body),
+    ])
+    expect(calls).toEqual([
+      ['/api/recipes', 'POST', { title: 'Soup' }],
+      ['/api/recipes/5', 'PUT', { title: 'Soup 2' }],
+      ['/api/recipes/5', 'DELETE', undefined],
+      ['/api/recipes/5/favorite', 'PUT', { is_favorite: true }],
+    ])
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer abc')
   })
 })

@@ -33,6 +33,7 @@ describe('Header', () => {
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
     expect(screen.getByRole('link', { name: 'Register' })).toHaveAttribute('href', '/register')
     expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'My recipes' })).not.toBeInTheDocument()
   })
 
   it('shows the email of a logged-in user, and log out returns to a visitor', async () => {
@@ -41,6 +42,9 @@ describe('Header', () => {
     renderHeader('/other')
 
     expect(await screen.findByText('ana@example.com')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'New recipe' })).toHaveAttribute('href', '/recipes/new')
+    expect(screen.getByRole('link', { name: 'My recipes' })).toHaveAttribute('href', '/my-recipes')
+    expect(screen.getByRole('link', { name: 'My favorites' })).toHaveAttribute('href', '/favorites')
 
     fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
 

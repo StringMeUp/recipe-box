@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { fireEvent, screen, within } from '@testing-library/react'
+import { useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, getRecipes, getTags } from '../services/api.js'
+import { renderWithAuth } from '../testUtils.jsx'
 import Home from './Home.jsx'
 
 vi.mock('../services/api.js', async (importOriginal) => ({
@@ -33,11 +34,13 @@ function Location() {
 }
 
 function renderHome(initialEntry = '/') {
-  render(
-    <MemoryRouter initialEntries={[initialEntry]}>
+  // With the login provider, as in the app: each card's heart asks who is logged in.
+  renderWithAuth(
+    <>
       <Home />
       <Location />
-    </MemoryRouter>,
+    </>,
+    { initialEntry },
   )
 }
 
