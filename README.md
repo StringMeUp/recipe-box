@@ -150,6 +150,8 @@ uvicorn app.main:app --reload   # http://localhost:8000
 curl http://localhost:8000/api/health   # {"status":"ok"}
 ```
 
+`alembic upgrade head` creates the tables in `recipes` from the migrations in `backend/alembic/versions/`, including the five tags. Run it again after pulling a change that adds a migration. `alembic downgrade base` removes them all.
+
 ### Frontend
 
 With the backend running (above):
@@ -175,7 +177,7 @@ cd frontend
 npm test
 ```
 
-Backend tests use their own database, `recipes_test`, and never call n8n, TheMealDB or a real AI service. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`. The result shows on the pull request as a green tick or a red cross.
+Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`. The result shows on the pull request as a green tick or a red cross.
 
 ## MCP server
 
