@@ -150,7 +150,20 @@ uvicorn app.main:app --reload   # http://localhost:8000
 curl http://localhost:8000/api/health   # {"status":"ok"}
 ```
 
-`alembic upgrade head` creates the tables in `recipes` from the migrations in `backend/alembic/versions/`, including the five tags. Run it again after pulling a change that adds a migration. `alembic downgrade base` removes them all.
+`alembic upgrade head` creates the tables in `recipes` from the migrations in `backend/alembic/versions/`, including the five tags. Run it again after pulling a change that adds a migration. `alembic downgrade base` removes them all. Run `pip install -r requirements.txt` again after pulling a change to `requirements.txt`.
+
+The backend refuses to start without `JWT_SECRET`, which signs login tokens. `.env.example` has a local value; use at least 32 characters.
+
+Try the login API (http://localhost:8000/docs shows the same endpoints, with an "Authorize" button for the token):
+
+```bash
+curl -X POST localhost:8000/api/auth/register -H 'Content-Type: application/json' \
+  -d '{"email": "ana@example.com", "password": "correct horse"}'          # 201 {"id":1,"email":"ana@example.com"}
+TOKEN=$(curl -s -X POST localhost:8000/api/auth/login -H 'Content-Type: application/json' \
+  -d '{"email": "ana@example.com", "password": "correct horse"}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+curl localhost:8000/api/auth/me -H "Authorization: Bearer $TOKEN"        # 200 {"id":1,"email":"ana@example.com"}
+curl -i localhost:8000/api/auth/me                                       # 401
+```
 
 ### Frontend
 

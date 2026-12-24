@@ -1,7 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +14,9 @@ class Settings(BaseSettings):
 
     database_url: str
     cors_origins: str = ""
+    # Signs login tokens. No default: without it the backend refuses to start,
+    # so tokens are never signed with a value anyone could know.
+    jwt_secret: str = Field(min_length=1)
 
     @field_validator("database_url")
     @classmethod

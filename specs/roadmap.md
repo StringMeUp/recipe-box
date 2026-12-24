@@ -46,7 +46,7 @@ Done when all tables are created by migrations, with seed data and tests.
 ## Phase 3: Authentication (Sat 26 – Sun 27 Dec)
 Done when users can register, log in and log out, routes are protected, and there are tests.
 
-### 3.1 Login API (Sat 26 Dec)
+### 3.1 Login API (Sat 26 Dec) ✅
 - Register, log in and `me`; hashed passwords; a login check for protected endpoints
 - Tests for a duplicate email, a wrong password, and a missing or expired token
 

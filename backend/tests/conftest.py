@@ -6,7 +6,7 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.database import get_db
@@ -22,7 +22,6 @@ def _test_database_url() -> str:
 
 
 test_engine = create_engine(_test_database_url())
-TestSessionLocal = sessionmaker(bind=test_engine, autoflush=False, autocommit=False)
 
 
 def alembic_config() -> Config:
@@ -62,17 +61,10 @@ def db(migrated_db):
         connection.close()
 
 
-def _override_get_db():
-    db = TestSessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
 @pytest.fixture
-def client(migrated_db):
-    app.dependency_overrides[get_db] = _override_get_db
+def client(db):
+    """The API, using the test's rolled-back session instead of a real one."""
+    app.dependency_overrides[get_db] = lambda: db
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.pop(get_db, None)
