@@ -228,6 +228,10 @@ The home page is the recipe list, newest first, 12 at a time with "Load more". I
 
 The header has "Log in" and "Register". Register at http://localhost:5173/register: a new account is logged in at once and the header shows its email. "Log out" deletes the login token from the browser's `localStorage` (DevTools → Application → Local Storage, key `token`). When the API answers `401` to a request with a token, for example after the token's 24 hours, the token is deleted and the login page is shown.
 
+### Everything at once
+
+After the one-time setup above, `.claude/skills/run-app/scripts/run.sh` starts Postgres and n8n, applies the migrations, and runs the backend and the frontend together. Ctrl+C stops the backend and the frontend; `docker compose stop` stops Docker. In Claude Code, `/run-app` does the same in the background and waits until both answer.
+
 ## Tests
 
 ```bash
