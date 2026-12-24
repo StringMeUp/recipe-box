@@ -87,7 +87,7 @@ All columns, constraints and indexes are in [specs/tech-stack.md](specs/tech-sta
 ```
 backend/     FastAPI app, Alembic migrations and pytest tests
 frontend/    React app and Vitest tests                             (from step 1.4)
-n8n/         the exported import workflow                           (step 6.1)
+n8n/         the exported import workflow                           (step 5.1)
 infra/       Terraform for Render                                   (step 9.1)
 specs/       mission, tech stack, roadmap, and one folder per step
 .github/     CI workflow; the deploy workflow comes in step 9.2
