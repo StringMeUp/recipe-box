@@ -6,7 +6,7 @@ A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps
 
 Two steps a day only works if each spec and pull request is reviewed the same day.
 
-## Phase 1: Constitution and skeleton (Wed 23 – Fri 25 Dec)
+## Phase 1: Constitution and skeleton (Wed 23 – Fri 25 Dec) ✅
 Done when the constitution and agent rules are committed, the backend, the React app and PostgreSQL run locally, and a health endpoint answers.
 
 ### 1.1 Constitution (Wed 23 Dec) ✅
@@ -29,17 +29,17 @@ Done when the constitution and agent rules are committed, the backend, the React
 ### 1.6 Review fixes (Wed 23 Dec) ✅
 - Fixes from a review of 1.1–1.5: README step numbers, spec folder dates, validation checklists, a test for the settings, and CLAUDE.md's attribution rule
 
-### 1.7 Tests in CI (Fri 25 Dec)
+### 1.7 Tests in CI (Fri 25 Dec) ✅
 - `.github/workflows/ci.yml` for pull requests and `main`: backend tests against Postgres 17, frontend tests and build
 
-## Phase 2: Database schema (Fri 25 – Sat 26 Dec)
+## Phase 2: Database schema (Fri 25 – Sat 26 Dec) ✅
 Done when all tables are created by migrations, with seed data and tests.
 
 ### 2.1 Users and tags (Fri 25 Dec) ✅
 - The two tables, with the five tags as seed data
 - Tests for a unique email, the lower-case check and the seeded tags
 
-### 2.2 Recipes, recipe tags and favorites (Sat 26 Dec)
+### 2.2 Recipes, recipe tags and favorites (Sat 26 Dec) ✅
 - The three tables, with cascade deletes and the full-text search column
 - Tests for a unique `external_id`, both many-to-many links and the cascades
 
