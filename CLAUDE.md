@@ -6,11 +6,11 @@ Before any work, read `specs/mission.md`, `specs/tech-stack.md` and `specs/roadm
 The roadmap follows the course's 10 phases. Each phase is split into steps numbered `<phase>.<step>`, such as 4.2. Each step has its own spec, branch and pull request, and never covers two phases.
 
 1. Take the next step in `specs/roadmap.md` without a ✅ and branch from an up-to-date `main`: `feature/phase-<N>-<M>-<short-name>`, for example `feature/phase-4-1-recipes-api`.
-2. **Ask the user** about anything the constitution leaves open. Then write `specs/YYYY-MM-DD-<short-name>/` with `requirements.md` (context, scope in and out, decisions), `plan.md` (numbered task groups that all end in one commit; tests go in the same commit as the code they test) and `validation.md` (checks Claude runs before handing over; no box for CI, whose result shows on the pull request). Keep them short.
-3. **Stop for review.** Write code only after the user approves.
-4. Build it group by group from `plan.md`. A step has at most 2 commits: the spec commit, and one commit with the code, its tests, the README, the ticked `validation.md` and the roadmap ✅. A third commit only if extremely necessary, and the hand-over says why.
+2. **Ask the user** about anything the constitution leaves open. Then write `specs/YYYY-MM-DD-<short-name>/` with `requirements.md` (context, scope in and out, decisions), `plan.md` (numbered task groups, built in order; no commit per group, tests go with the code they test) and `validation.md` (checks Claude runs before handing over; no box for CI, whose result shows on the pull request). Keep them short.
+3. **Stop for review.** Hand the spec over uncommitted. Write code only after the user approves.
+4. Build it group by group from `plan.md`. A step has exactly one commit: the spec folder, the code, its tests, the README, the ticked `validation.md` and the roadmap ✅ together. A second commit only if extremely necessary, and the hand-over says why.
 5. Run every check in `validation.md` and report failures as they are. When the step touches `frontend/` or `backend/`, run `/ui-check` (Playwright MCP, step 6.2) as one of those checks and put its result in the hand-over.
-6. Add ✅ to the step heading in the roadmap, and to the phase heading when it was the phase's last step, in the same commit as the code. Commit, and hand over: what was built, how to try it, and the two or three parts most worth reading.
+6. Add ✅ to the step heading in the roadmap, and to the phase heading when it was the phase's last step, in the step's one commit. Commit, and hand over: what was built, how to try it, and the two or three parts most worth reading.
 
 ## Rules
 - Never push, open pull requests, or run `terraform apply` or `terraform destroy`. The user does that.
@@ -18,7 +18,7 @@ The roadmap follows the course's 10 phases. Each phase is split into steps numbe
 - Never read, print or commit `.env`, `*.tfvars` or Terraform state. `.env.example` shows the variable names.
 - Never ask for an API key, password or connection string in the chat. If the user pastes one, tell them to rotate it.
 - Each commit leaves the project working: code, its tests and its README change go in the same commit.
-- Anything left over from an earlier step, such as a tick or a small fix, goes into the next step's spec commit, never into a commit of its own.
+- Anything left over from an earlier step, such as a tick or a small fix, goes into the next step's commit, never into a commit of its own.
 - Only the current step. No extra features or abstractions.
 - The API in `specs/tech-stack.md` is the contract. From step 6.1 on, `n8n/import-recipes.json` and the MCP server follow it, and the backend doesn't change it to suit them.
 - Prefer the simplest thing that meets the spec.
