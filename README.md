@@ -243,8 +243,8 @@ The code is written with Claude Code, following the rules in [CLAUDE.md](CLAUDE.
 | 2. Database schema | 2.1–2.2 | 25–26 Dec |
 | 3. Authentication | 3.1–3.2 | 26–27 Dec |
 | 4. Core backend | 4.1–4.2 | 27–28 Dec |
-| 5. Core frontend | 5.1–5.2 | 28–29 Dec |
-| 6. Automation (n8n) | 6.1 | 29 Dec |
+| 5. Automation (n8n) | 5.1 | 28 Dec |
+| 6. Core frontend | 6.1–6.2 | 29 Dec |
 | 7. MCP server | 7.1 | 30 Dec |
 | 8. RAG ("Ask") | 8.1–8.2 | 31 Dec |
 | 9. Deployment and CI/CD | 9.1–9.2 | 1–2 Jan |

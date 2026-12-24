@@ -4,6 +4,8 @@ Ten phases, as set by the course's "Requirements and Grading", split into 22 sma
 
 A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. The plan finishes on **Sat 2 January 2027**. Sun 3 January is the reserve day. The course deadline is Sun 10 January.
 
+Automation comes before the core frontend, the other way round from the course's list. Until the import exists the database has no recipes, so the list page would have nothing to show and its search, tag filter and "Load more" couldn't be tried by hand. The course's Phase 5 is Phase 6 here, and its Phase 6 is Phase 5.
+
 Two steps a day only works if each spec and pull request is reviewed the same day.
 
 ## Phase 1: Constitution and skeleton (Wed 23 – Fri 25 Dec) ✅
@@ -65,21 +67,21 @@ Done when the API endpoints for the main entities are validated and tested.
 - Tags, text search, "mine", "favorites" and paging; favorites for each user; `GET /api/tags`
 - Tests for each filter, paging and two users' favorites
 
-## Phase 5: Core frontend (Mon 28 – Tue 29 Dec)
-Done when there are React pages for the main entities, using the API.
-
-### 5.1 Recipe list and recipe page (Mon 28 Dec)
-- Card grid, tag filter, search, "Load more", the recipe page, and loading, empty and error states
-
-### 5.2 Recipe forms and favorites (Tue 29 Dec)
-- Create and edit forms with clear errors, delete with confirmation, the heart button, "My recipes" and "My favorites"
-
-## Phase 6: Automation (Tue 29 Dec)
+## Phase 5: Automation (Mon 28 Dec)
 Done when the workflow runs against the app and its export is in the repository.
 
-### 6.1 Daily recipe import (Tue 29 Dec)
+### 5.1 Daily recipe import (Mon 28 Dec)
 - `POST /api/recipes/import` with the ingest key, and `n8n/import-recipes.json`
 - Tests for a new recipe, a duplicate, the tag mapping and a wrong key; README steps; a second run adds no duplicates
+
+## Phase 6: Core frontend (Tue 29 Dec)
+Done when there are React pages for the main entities, using the API.
+
+### 6.1 Recipe list and recipe page (Tue 29 Dec)
+- Card grid, tag filter, search, "Load more", the recipe page, and loading, empty and error states
+
+### 6.2 Recipe forms and favorites (Tue 29 Dec)
+- Create and edit forms with clear errors, delete with confirmation, the heart button, "My recipes" and "My favorites"
 
 ## Phase 7: MCP server (Wed 30 Dec)
 Done when at least 3 tools work from an agent.
