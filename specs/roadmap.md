@@ -43,14 +43,14 @@ Done when all tables are created by migrations, with seed data and tests.
 - The three tables, with cascade deletes and the full-text search column
 - Tests for a unique `external_id`, both many-to-many links and the cascades
 
-## Phase 3: Authentication (Sat 26 – Sun 27 Dec)
+## Phase 3: Authentication (Sat 26 – Sun 27 Dec) ✅
 Done when users can register, log in and log out, routes are protected, and there are tests.
 
 ### 3.1 Login API (Sat 26 Dec) ✅
 - Register, log in and `me`; hashed passwords; a login check for protected endpoints
 - Tests for a duplicate email, a wrong password, and a missing or expired token
 
-### 3.2 Login pages (Sun 27 Dec)
+### 3.2 Login pages (Sun 27 Dec) ✅
 - Register and login pages, log out, and the token in `services/api.js`
 - Protected pages send a visitor to the login page; Vitest tests
 

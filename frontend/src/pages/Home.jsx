@@ -9,7 +9,7 @@ function Home() {
   }, [])
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-2">
+    <main className="flex flex-col items-center gap-2 py-16">
       <h1 className="text-2xl font-semibold">Recipe Box</h1>
       {status === 'checking' && <p className="text-gray-500">Checking API…</p>}
       {status === 'connected' && <p className="text-green-600">API: connected</p>}
