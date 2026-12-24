@@ -72,10 +72,28 @@ def get_current_user(
     """The login check: endpoints that need a login depend on this."""
     if credentials is None:
         raise _unauthorized()
+    return _user_from_token(db, credentials.credentials)
+
+
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """For open endpoints: None for a visitor, the user for a valid token.
+
+    A wrong or expired token still gives 401, so the frontend learns that
+    the login has expired instead of silently showing the visitor's view.
+    """
+    if credentials is None:
+        return None
+    return _user_from_token(db, credentials.credentials)
+
+
+def _user_from_token(db: Session, token: str) -> User:
     try:
         # Checks the signature and the expiry; both claims must be present.
         payload = jwt.decode(
-            credentials.credentials,
+            token,
             get_settings().jwt_secret,
             algorithms=[ALGORITHM],
             options={"require": ["exp", "sub"]},
