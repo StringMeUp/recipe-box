@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMe, getToken, login, logout, register, setUnauthorizedHandler } from './api.js'
+import {
+  getMe,
+  getRecipes,
+  getToken,
+  login,
+  logout,
+  register,
+  setUnauthorizedHandler,
+} from './api.js'
 
 function reply(status, body) {
   return { ok: status >= 200 && status < 300, status, json: async () => body }
@@ -81,5 +89,21 @@ describe('api', () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
 
     await expect(getMe()).rejects.toThrow('Could not reach the server.')
+  })
+
+  it('leaves empty filters out of the recipe query string', async () => {
+    fetchMock.mockResolvedValue(reply(200, { items: [], total: 0 }))
+
+    await getRecipes({ tag: 'Dessert', q: '', limit: 12, offset: 0 })
+    await getRecipes()
+
+    const [first] = fetchMock.mock.calls[0]
+    expect(new URL(first).pathname).toBe('/api/recipes')
+    expect(Object.fromEntries(new URL(first).searchParams)).toEqual({
+      tag: 'Dessert',
+      limit: '12',
+      offset: '0',
+    })
+    expect(fetchMock.mock.calls[1][0]).toMatch(/\/api\/recipes$/)
   })
 })
