@@ -32,7 +32,9 @@ def rows_with(db, external_id):
 
 
 def test_a_new_meal_is_saved_without_an_owner(client, db):
-    response = client.post(URL, json=import_body(), headers=key_header())
+    # A user exists and even sends their token: the recipe still belongs to no one.
+    headers = key_header() | login_as(client)
+    response = client.post(URL, json=import_body(), headers=headers)
 
     assert response.status_code == 201
     recipe = response.json()

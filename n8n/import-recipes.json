@@ -1,0 +1,170 @@
+{
+  "name": "Import recipes",
+  "nodes": [
+    {
+      "id": "0b6c1f4e-1a01-4c3e-9a11-000000000001",
+      "name": "Every day at 06:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "days", "triggerAtHour": 6 }]
+        }
+      }
+    },
+    {
+      "id": "0b6c1f4e-1a01-4c3e-9a11-000000000002",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 200],
+      "parameters": {}
+    },
+    {
+      "id": "0b6c1f4e-1a01-4c3e-9a11-000000000003",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 400],
+      "webhookId": "0b6c1f4e-1a01-4c3e-9a11-0000000000aa",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "import-recipes",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "0b6c1f4e-1a01-4c3e-9a11-000000000004",
+      "name": "Secret matches?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [220, 400],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "secret-set",
+              "leftValue": "={{ $env.IMPORT_WEBHOOK_SECRET ?? '' }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            },
+            {
+              "id": "secret-equal",
+              "leftValue": "={{ $json.headers['x-webhook-secret'] ?? '' }}",
+              "rightValue": "={{ $env.IMPORT_WEBHOOK_SECRET }}",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0b6c1f4e-1a01-4c3e-9a11-000000000005",
+      "name": "Answer 403",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [440, 560],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"detail\": \"Wrong or missing X-Webhook-Secret\" } }}",
+        "options": { "responseCode": 403 }
+      }
+    },
+    {
+      "id": "0b6c1f4e-1a01-4c3e-9a11-000000000006",
+      "name": "Three meals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 200],
+      "parameters": {
+        "jsCode": "// Three empty items, so the next node calls TheMealDB three times.\nreturn [{ json: {} }, { json: {} }, { json: {} }]"
+      }
+    },
+    {
+      "id": "0b6c1f4e-1a01-4c3e-9a11-000000000007",
+      "name": "Random meal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 200],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.themealdb.com/api/json/v1/1/random.php",
+        "options": {}
+      }
+    },
+    {
+      "id": "0b6c1f4e-1a01-4c3e-9a11-000000000008",
+      "name": "To import body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 200],
+      "parameters": {
+        "jsCode": "// TheMealDB category -> one of our five tags. Everything else is Main.\nconst TAGS = {\n  Breakfast: 'Breakfast',\n  Dessert: 'Dessert',\n  Starter: 'Starter',\n  Side: 'Starter',\n  Vegetarian: 'Vegetarian',\n  Vegan: 'Vegetarian',\n}\n\nfunction lines(text) {\n  return (text || '')\n    .split(/\\r?\\n/)\n    .map((line) => line.trim())\n    .filter((line) => line !== '')\n    .join('\\n')\n}\n\nreturn $input.all().map((item) => {\n  const meal = item.json.meals[0]\n\n  // strIngredient1..20 with strMeasure1..20; one line per filled pair.\n  const ingredients = []\n  for (let i = 1; i <= 20; i++) {\n    const ingredient = (meal[`strIngredient${i}`] || '').trim()\n    const measure = (meal[`strMeasure${i}`] || '').trim()\n    if (ingredient) ingredients.push(`${measure} ${ingredient}`.trim())\n  }\n\n  return {\n    json: {\n      external_id: meal.idMeal,\n      title: meal.strMeal,\n      ingredients: ingredients.join('\\n'),\n      steps: lines(meal.strInstructions),\n      image_url: meal.strMealThumb || null,\n      tags: [TAGS[meal.strCategory] || 'Main'],\n    },\n  }\n})"
+      }
+    },
+    {
+      "id": "0b6c1f4e-1a01-4c3e-9a11-000000000009",
+      "name": "Send to backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, 200],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BACKEND_URL }}/api/recipes/import",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "X-API-Key", "value": "={{ $env.INGEST_API_KEY }}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "0b6c1f4e-1a01-4c3e-9a11-000000000010",
+      "name": "Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1320, 200],
+      "parameters": {
+        "jsCode": "// The backend answers each recipe with \"created\": true (new) or false (already there).\nconst recipes = $input.all().map((item) => item.json)\nreturn [{\n  json: {\n    imported: recipes.filter((r) => r.created).length,\n    skipped: recipes.filter((r) => !r.created).length,\n    titles: recipes.map((r) => r.title),\n  },\n}]"
+      }
+    },
+    {
+      "id": "0b6c1f4e-1a01-4c3e-9a11-000000000011",
+      "name": "Answer summary",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1540, 200],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every day at 06:00": { "main": [[{ "node": "Three meals", "type": "main", "index": 0 }]] },
+    "Run by hand": { "main": [[{ "node": "Three meals", "type": "main", "index": 0 }]] },
+    "Webhook": { "main": [[{ "node": "Secret matches?", "type": "main", "index": 0 }]] },
+    "Secret matches?": {
+      "main": [
+        [{ "node": "Three meals", "type": "main", "index": 0 }],
+        [{ "node": "Answer 403", "type": "main", "index": 0 }]
+      ]
+    },
+    "Three meals": { "main": [[{ "node": "Random meal", "type": "main", "index": 0 }]] },
+    "Random meal": { "main": [[{ "node": "To import body", "type": "main", "index": 0 }]] },
+    "To import body": { "main": [[{ "node": "Send to backend", "type": "main", "index": 0 }]] },
+    "Send to backend": { "main": [[{ "node": "Summary", "type": "main", "index": 0 }]] },
+    "Summary": { "main": [[{ "node": "Answer summary", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Europe/Sarajevo" },
+  "pinData": {},
+  "active": false
+}

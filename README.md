@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 3.2 (login pages). Postgres, n8n, the FastAPI backend and the React frontend all run locally. Users can register, log in and log out in the browser; the home page shows whether the API answers. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 5.1 (daily recipe import). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, users can register, log in and log out; the recipe pages come in step 6.1. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -190,6 +190,25 @@ curl -i -X POST localhost:8000/api/recipes/import -H 'X-API-Key: local-ingest-ke
                                             # the same again: 200, the stored recipe with "created": false
                                             # a wrong or missing X-API-Key: 401
 ```
+
+### Daily import with n8n
+
+The workflow in `n8n/import-recipes.json` fetches 3 random meals from TheMealDB and sends each one to `POST /api/recipes/import`. It reads `BACKEND_URL`, `INGEST_API_KEY` and `IMPORT_WEBHOOK_SECRET` from `.env`, through `docker-compose.yml`, so the file itself holds no address or key. After changing one of them in `.env`, run `docker compose up -d` again.
+
+With the backend running (above) and n8n open at http://localhost:5678:
+
+1. **Import:** *Create workflow* → the `…` menu → *Import from File…* → `n8n/import-recipes.json` → *Save*.
+2. **Run by hand:** *Execute workflow*. Every node turns green, and http://localhost:8000/api/recipes lists 3 new recipes with `"owner_id": null`. A second run adds up to 3 more. A meal that's already there comes back with `"created": false` and isn't added again.
+3. **Every day:** *Publish* the workflow. It then runs every day at 06:00 (Europe/Sarajevo), as long as n8n is running.
+4. **Webhook:** once the workflow is published, a caller that sends the secret from `.env` starts an import:
+
+```bash
+curl -X POST localhost:5678/webhook/import-recipes -H 'X-Webhook-Secret: local-webhook-secret'
+                                            # 200 {"imported":3,"skipped":0,"titles":[...]}
+                                            # a wrong or missing secret: 403, nothing imported
+```
+
+The same steps also work from the command line: `docker compose cp n8n/import-recipes.json n8n:/tmp/` and then `docker compose exec n8n n8n import:workflow --input=/tmp/import-recipes.json`.
 
 ### Frontend
 
