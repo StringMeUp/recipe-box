@@ -1,6 +1,6 @@
 # Roadmap
 
-Ten phases, as set by the course's "Requirements and Grading", split into 23 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
+Ten phases, as set by the course's "Requirements and Grading", split into 25 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
 
 A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. The plan finishes on **Sat 2 January 2027**. Sun 3 January is the reserve day. The course deadline is Sun 10 January.
 
@@ -95,24 +95,42 @@ Done when at least 3 tools work from an agent.
 - Tests through an in-memory MCP client, README steps for Claude Code, and a check that it works from Claude Code
 
 ## Phase 8: RAG (Thu 31 Dec)
-Done when the ask feature answers with sources.
+Done when "Ask" answers with sources, through hybrid search (pgvector and full-text search) run by two n8n workflows: one embeds new recipes, and an AI agent searches them and answers. Re-planned on 25 Dec: see Principle 1 in `mission.md`.
 
-### 8.1 Ask API (Thu 31 Dec)
-- `POST /api/ask`: full-text search, then an answer from Claude that cites the matching recipes
-- Tests with a fake AI client, for no match, an answer and a failed AI call
+### 8.1 Embedding endpoint and pgvector (Thu 31 Dec)
+- **First, before any migration:** a memory check. The backend with the model loaded runs in a Linux container limited to 512 MB, embeds 50 recipes in small batches and answers 10 questions. If it's killed or peaks above 400 MB, stop and report to the user.
+- Postgres switched to the `pgvector/pgvector` image for Postgres 17, locally and in CI; the local data is kept
+- A migration enables `vector` and adds the nullable `recipes.embedding vector(768)` with an HNSW cosine index
+- `POST /api/embeddings` with the ingest key, Nomic's prefixes added by the backend, and the model downloaded at build time
+- Tests with a fake model, for both prefixes, the order of the vectors, the limits and a wrong key
 
-### 8.2 Ask page (Thu 31 Dec)
-- A question box, the answer, and links to its sources
+### 8.2 n8n workflow "Embed recipes" (Thu 31 Dec)
+- `n8n/embed-recipes.json`: webhook with a secret, hourly schedule, and by hand. It embeds recipes without an embedding in batches and writes only `embedding`
+- `n8n/rag-role.sql` for the `n8n_rag` role
+- After a create, update or import, the backend clears the embedding and calls the webhook in the background
+- Tests with a fake n8n client: the embedding is cleared, the webhook is called, and a failing n8n still saves the recipe. By hand: a run embeds every recipe
+
+### 8.3 n8n workflow "Ask agent" (Thu 31 Dec)
+- `n8n/ask-agent.json`: webhook with a secret, the question embedded, an AI Agent node with Claude and one tool that runs the hybrid query (vector plus keywords, Reciprocal Rank Fusion, top 5)
+- It returns the answer and the recipe ids from the search result
+- About 10 test questions with expected recipes, and a comparison of keyword-only, vector-only and hybrid search
+
+### 8.4 Ask API and page (Thu 31 Dec)
+- `POST /api/ask` calls the agent with a timeout and loads the sources by id; a keyword search in the backend when n8n fails or sleeps
+- The Ask page: a question box, a loading state, the answer and links to its sources
+- Tests with a fake n8n client, for an answer, no match, a failure and a timeout; Vitest tests for the page
 
 ## Phase 9: Deployment and CI/CD (Fri 1 – Sat 2 Jan)
 Done when Terraform creates the hosting, CI tests every pull request and deploys every merge, and the live URL works.
 
 ### 9.1 First deployment (Fri 1 Jan)
 - `infra/main.tf` for Postgres, the API and the static site; the user runs `terraform apply`; the live page reaches the live API
+- Before the first deploy: Render's Postgres offers `vector` and lets its user create a role; the API's build downloads the embedding model
 
 ### 9.2 Deploy from CI and n8n online (Sat 2 Jan)
 - On a merge to `main`: tests, the Render deploy hooks, a wait until live, then a check of `/api/health`
 - n8n added to `infra/`; a GitHub Actions schedule calls the import webhook once a day
+- The `n8n_rag` role, the two credentials (Claude and the database) and the three workflows set up in the live n8n, as in `tech-stack.md`; "Ask" works on the live site
 
 ## Phase 10: Final polish (Sat 2 Jan)
 Done when the README is complete, all checks are green, and there are no known bugs.
@@ -123,4 +141,4 @@ Done when the README is complete, all checks are green, and there are no known b
 
 ## If time runs short
 
-Every phase earns points, so none is cut. Sun 3 January catches anything that slipped. If n8n doesn't fit the free plan, use the fallback in `tech-stack.md`: run n8n on the Mac against the live API. If a phase slips by more than a day, book a consultation with the professor early.
+Every phase earns points, so none is cut. Sun 3 January catches anything that slipped. If n8n doesn't fit the free plan, use the fallback in `tech-stack.md`: run n8n on the Mac against the live API. The live "Ask" then shows keyword results without an answer, and the full "Ask" is shown locally. If a phase slips by more than a day, book a consultation with the professor early.

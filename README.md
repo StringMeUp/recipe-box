@@ -29,35 +29,39 @@ Course project for **IT 502 AI-Driven Software Engineering** at International Bu
 - **Filters:** by tag, by text (title, description and ingredients), "My recipes", "My favorites", and "Load more".
 - **Favorites:** a heart on every recipe.
 - **Daily import:** an n8n workflow adds 3 random recipes from [TheMealDB](https://www.themealdb.com) every day.
-- **Ask:** a short answer from Claude, written only from the matching recipes, with links to them. Without an AI key you still get the matching recipes.
+- **Ask:** a short answer from Claude, written only from the matching recipes, with links to them. Recipes are found by meaning as well as by words. When the AI part is down, you still get the recipes a keyword search finds.
 - **MCP server:** an AI assistant such as Claude Code can search recipes, read one and add one.
 
 ## How it works
 
 ```
- Browser (React)  ──HTTP + login token──▶  FastAPI backend  ──SQL──▶  PostgreSQL
-                                             ▲       │
- n8n (daily) ──ingest key──────────────────┘       └──▶ Claude (only for "Ask")
-   └── reads random recipes from TheMealDB
+ Browser (React) ──HTTP + login token──▶ FastAPI backend ──SQL──▶ PostgreSQL + pgvector
+                                         (embedding model)              ▲
+                                           │         ▲                  │
+                         webhooks + secret │         │ ingest key       │ SQL as n8n_rag
+                                           ▼         │                  │
+ n8n: daily import · Embed recipes · Ask agent ──────┴──────────────────┘
+        └── TheMealDB                  └── Claude
  MCP server (on your Mac) ──HTTP + login──▶ FastAPI backend
 ```
 
-- **The backend owns every rule:** validation, who may change what, and duplicate checks. The React app, n8n and the MCP server only call the API.
+- **The backend owns every rule** for users and recipes: validation, who may change what, and duplicate checks. The React app and the MCP server only call the API. n8n imports recipes through the API, and runs the RAG pipeline: it reads recipes and writes only their embeddings, as a database role allowed nothing more.
 - **Login:** the backend returns a JWT after login. The React app keeps it and sends it with every request. Passwords are stored as Argon2 hashes.
 - **Daily import:** n8n fetches 3 random recipes from TheMealDB and sends them to `POST /api/recipes/import` with a secret key. A recipe that's already there is skipped, so running the import twice is safe.
-- **Ask (RAG):** Postgres full-text search finds up to 5 matching recipes. Only those go to Claude, which answers in at most 4 sentences and cites them as `[1]`, `[2]`, … No vector database is needed.
+- **Embeddings:** the backend turns text into vectors with an open-source model, nomic-embed-text v1.5 (768 numbers per text, run in the backend with `fastembed`). After a recipe is saved, the backend clears its old vector and pokes n8n's "Embed recipes" workflow, which fetches the vectors from the backend and stores them in Postgres with pgvector. If n8n is down, the recipe is still saved and the workflow's hourly run catches up.
+- **Ask (hybrid RAG):** the backend passes the question to n8n's "Ask agent" workflow. An AI agent with Claude has one tool: a fixed SQL query that combines vector search (meaning) and full-text search (words) with Reciprocal Rank Fusion and returns the best 5 recipes. Claude answers only from those, in at most 4 sentences, citing them as `[1]`, `[2]`, … The backend returns the answer and those recipes. If n8n is down or asleep, it returns the recipes from its own keyword search without an answer.
 
 The full API, with every endpoint and its rules, is in [specs/tech-stack.md](specs/tech-stack.md#api).
 
 ## Tech stack
 
 - **Backend:** Python 3.13, FastAPI, SQLAlchemy 2, Pydantic 2, Alembic for migrations
-- **Database:** PostgreSQL 17
+- **Database:** PostgreSQL 17 with pgvector
 - **Frontend:** React 19, Vite, Tailwind CSS 4, React Router
 - **Login:** JWT (PyJWT), Argon2 password hashes (`pwdlib`)
 - **Tests:** pytest, Vitest and React Testing Library; a UI check by Claude Code with Playwright MCP
 - **Automation:** n8n
-- **AI:** Claude through the `anthropic` SDK; an MCP server built with the MCP Python SDK
+- **AI:** embeddings with nomic-embed-text v1.5 through `fastembed` in the backend; Claude in an n8n AI Agent node; an MCP server built with the MCP Python SDK
 - **Hosting:** Render free plan, created with Terraform
 - **CI/CD:** GitHub Actions: tests on every pull request, deploy and health check on every merge to `main`
 
@@ -88,7 +92,7 @@ All columns, constraints and indexes are in [specs/tech-stack.md](specs/tech-sta
 ```
 backend/     FastAPI app, Alembic migrations and pytest tests
 frontend/    React app and Vitest tests                             (from step 1.4)
-n8n/         the exported import workflow                           (step 5.1)
+n8n/         the exported workflows: import (5.1), embed (8.2), ask (8.3)
 infra/       Terraform for Render                                   (step 9.1)
 specs/       mission, tech stack, roadmap, and one folder per step
 .github/     CI workflow; the deploy workflow comes in step 9.2
@@ -298,13 +302,13 @@ This project uses **spec-driven development**. The constitution in `specs/` is t
 
 - [specs/mission.md](specs/mission.md): what the app does, for whom, and what's out of scope
 - [specs/tech-stack.md](specs/tech-stack.md): tools, data model, API, access rules, n8n and deployment
-- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 23 steps
+- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 25 steps
 
 Every step follows the same loop:
 
 1. A branch `feature/phase-<N>-<M>-<name>` from `main`.
 2. A spec folder `specs/YYYY-MM-DD-<name>/` with `requirements.md`, `plan.md` and `validation.md`, reviewed before any code.
-3. Two commits: the spec, then the code with its tests and docs (a third only if extremely necessary).
+3. One commit: the spec, the code, its tests and docs together (a second only if extremely necessary).
 4. Every check in `validation.md` passes, then a pull request that merges into `main`.
 
 The code is written with Claude Code, following the rules in [CLAUDE.md](CLAUDE.md), and reviewed by the author.
@@ -320,7 +324,7 @@ The code is written with Claude Code, following the rules in [CLAUDE.md](CLAUDE.
 | 5. Automation (n8n) | 5.1 | 28 Dec |
 | 6. Core frontend | 6.1–6.3 | 29 Dec |
 | 7. MCP server | 7.1 | 30 Dec |
-| 8. RAG ("Ask") | 8.1–8.2 | 31 Dec |
+| 8. RAG ("Ask") | 8.1–8.4 | 31 Dec |
 | 9. Deployment and CI/CD | 9.1–9.2 | 1–2 Jan |
 | 10. Final polish | 10.1 | 2 Jan |
 
