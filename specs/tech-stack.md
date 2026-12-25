@@ -7,7 +7,7 @@ Don't add, swap or remove tools without changing this file first, with the user'
 - **Backend:** Python 3.13, FastAPI, SQLAlchemy 2, Pydantic 2 (with `email-validator` for email addresses), `pydantic-settings`, psycopg 3
 - **Login:** PyJWT for tokens, `pwdlib[argon2]` for password hashes
 - **Database:** PostgreSQL 17 with the `pgvector` extension (from step 8.1: the `pgvector/pgvector` image for Postgres 17, locally and in CI, with a pinned tag), schema owned by Alembic
-- **Frontend:** React 19 with Vite, JavaScript, Tailwind CSS 4, React Router
+- **Frontend:** React 19 with Vite, JavaScript, Tailwind CSS 4, React Router, and the self-hosted font Plus Jakarta Sans (`@fontsource-variable/plus-jakarta-sans`, step 10.1). Icons are inline SVG, with no icon library.
 - **Tests:** pytest with `TestClient`; Vitest and React Testing Library
 - **Automation:** n8n 2.49.9, in Docker on the Mac, and on Render from step 9.2. It runs the daily import (5.1), the "Embed recipes" workflow (8.2) and the "Ask agent" workflow (8.3).
 - **Embeddings:** `fastembed` in the backend with `nomic-ai/nomic-embed-text-v1.5-Q`: nomic-embed-text v1.5, open source (Apache 2.0), 768 dimensions, quantized, about 130 MB. The model is downloaded at build time, never at request time (step 8.1). No Ollama, and no `pgvector` Python package: the backend never reads vectors, and the migration uses plain SQL.
@@ -48,6 +48,7 @@ All ids are identity integers. All timestamps are `timestamptz`, default `now()`
   - `title` (1–200 characters), `description` (nullable, at most 500)
   - `ingredients` and `steps` (required; one item per line)
   - `cook_minutes` (nullable, 1–1440), `servings` (nullable, 1–50), `image_url` (nullable)
+  - `video_url` and `source_url` (step 10.2): nullable; a YouTube video and the page the recipe came from
   - `created_at`, `updated_at`
   - `search_vector`: a generated `tsvector` over title, description and ingredients, with a GIN index
   - `embedding` (step 8.1): `vector(768)`, nullable, with an HNSW index using `vector_cosine_ops`. Null means "not embedded yet". The backend sets it to null whenever the recipe is saved; only n8n writes a vector. A migration enables the `vector` extension.
@@ -82,9 +83,9 @@ JSON only, under `/api`. Errors look like `{"detail": ...}`. Timestamps are UTC.
 - `POST /api/ask` (login): body `{question}`, 3–300 characters; `200 {"answer": "..." or null, "sources": [recipes]}`
 
 Details:
-- **A recipe in an answer** has `id, title, description, ingredients, steps, cook_minutes, servings, image_url, tags, owner_id, is_mine, is_favorite, created_at, updated_at`. `tags` is a list of names. `is_mine` and `is_favorite` are for the logged-in user, and `false` without a login.
-- **`POST` and `PUT /api/recipes`** take `{title, description, ingredients, steps, cook_minutes, servings, image_url, tags}`. `tags` is a list of tag names. An unknown tag gives `422`.
-- **`POST /api/recipes/import`** takes `{external_id, title, ingredients, steps, image_url, tags}`. It saves with `INSERT ... ON CONFLICT (external_id) DO NOTHING`, so two runs at once can't create a duplicate.
+- **A recipe in an answer** has `id, title, description, ingredients, steps, cook_minutes, servings, image_url, video_url, source_url, tags, owner_id, is_mine, is_favorite, created_at, updated_at`. `tags` is a list of names. `is_mine` and `is_favorite` are for the logged-in user, and `false` without a login.
+- **`POST` and `PUT /api/recipes`** take `{title, description, ingredients, steps, cook_minutes, servings, image_url, video_url, source_url, tags}`; the two links are optional. `tags` is a list of tag names. An unknown tag gives `422`.
+- **`POST /api/recipes/import`** takes `{external_id, title, ingredients, steps, image_url, video_url, source_url, tags}`. It saves with `INSERT ... ON CONFLICT (external_id) DO NOTHING`, so two runs at once can't create a duplicate.
 - **`POST /api/embeddings`** puts Nomic's prefix before each text, because `fastembed` doesn't: `search_document: ` for `document`, `search_query: ` for `query`. The model is loaded on the first call and kept. Only n8n uses this endpoint.
 - **After saving a recipe** (`POST` or `PUT /api/recipes`, or an import that creates one), the backend:
   - on `PUT`, sets `embedding` to null in the same transaction (a new recipe has none), so a stale vector is never searched. `PUT` also sets `updated_at`, even when only the tags change, so a run that read the old version can't save its vector
@@ -97,7 +98,9 @@ Details:
   - when `N8N_URL` is empty, or n8n fails, is asleep, times out or answers in another shape, `answer` is null and `sources` is the backend's own keyword search: at most 5 recipes matching any word of the question, best `ts_rank` first
   - the `q` filter of `GET /api/recipes` doesn't change: it keeps `websearch_to_tsquery`, all words
   - the Ask page numbers `sources` 1, 2, … and links each `[n]` in the answer to the n-th one. The list is headed "Sources" when the answer cites at least one of them, "Closest recipes" when it cites none (the agent found nothing that fits, but the search found these), and "Recipes matching your words" when `answer` is null
-- **`image_url`** accepts `http` or `https` only.
+- **`image_url`** and **`source_url`** accept `http` or `https` only.
+- **`video_url`** (step 10.2) accepts only a YouTube video link: `https://www.youtube.com/watch?v=<id>`, the same without `www.`, or `https://youtu.be/<id>`, where `<id>` is 11 letters, digits, `-` or `_`. Anything else gives `422`, except on import, where it's saved as null, so a strange link from TheMealDB never loses a recipe. The recipe page plays it through `https://www.youtube-nocookie.com/embed/<id>`, which sets no cookie until the video is played.
+- The MCP tools don't change: the two links are optional, and `get_recipe` returns them with the rest of the recipe.
 
 ## Access
 
@@ -119,6 +122,7 @@ Three workflows, each exported to `n8n/`.
 - `n8n/import-recipes.json` has three triggers: once a day, by hand, and the webhook `POST /webhook/import-recipes`. The webhook does nothing unless the header `X-Webhook-Secret` equals `IMPORT_WEBHOOK_SECRET`.
 - It calls `https://www.themealdb.com/api/json/v1/1/random.php` 3 times, turns each meal into the import body, and sends it to `POST /api/recipes/import` with the ingest key.
   - Ingredients: one line per filled `strMeasure` + `strIngredient` pair.
+  - `strYoutube` → `video_url` and `strSource` → `source_url` (step 10.2); an empty value becomes null.
   - Tags from `strCategory`: Breakfast → Breakfast; Dessert → Dessert; Starter and Side → Starter; Vegetarian and Vegan → Vegetarian; everything else → Main.
 - Key `1` is TheMealDB's test key, which it allows "for educational use". There are no stated rate limits.
 

@@ -371,7 +371,7 @@ This project uses **spec-driven development**. The constitution in `specs/` is t
 
 - [specs/mission.md](specs/mission.md): what the app does, for whom, and what's out of scope
 - [specs/tech-stack.md](specs/tech-stack.md): tools, data model, API, access rules, n8n and deployment
-- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 25 steps
+- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 27 steps
 
 Every step follows the same loop:
 
