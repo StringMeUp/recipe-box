@@ -96,6 +96,7 @@ Details:
   - with no match, `answer` says so and `sources` is empty
   - when `N8N_URL` is empty, or n8n fails, is asleep, times out or answers in another shape, `answer` is null and `sources` is the backend's own keyword search: at most 5 recipes matching any word of the question, best `ts_rank` first
   - the `q` filter of `GET /api/recipes` doesn't change: it keeps `websearch_to_tsquery`, all words
+  - the Ask page numbers `sources` 1, 2, … and links each `[n]` in the answer to the n-th one. The list is headed "Sources" when the answer cites at least one of them, "Closest recipes" when it cites none (the agent found nothing that fits, but the search found these), and "Recipes matching your words" when `answer` is null
 - **`image_url`** accepts `http` or `https` only.
 
 ## Access

@@ -94,7 +94,7 @@ Done when at least 3 tools work from an agent.
 - `backend/app/mcp_server.py` (stdio) with `search_recipes`, `get_recipe` and `add_recipe`
 - Tests through an in-memory MCP client, README steps for Claude Code, and a check that it works from Claude Code
 
-## Phase 8: RAG (Thu 31 Dec)
+## Phase 8: RAG (Thu 31 Dec) ✅
 Done when "Ask" answers with sources, through hybrid search (pgvector and full-text search) run by two n8n workflows: one embeds new recipes, and an AI agent searches them and answers. Re-planned on 25 Dec: see Principle 1 in `mission.md`.
 
 ### 8.1 Embedding endpoint and pgvector (Thu 31 Dec) ✅
@@ -115,7 +115,7 @@ Done when "Ask" answers with sources, through hybrid search (pgvector and full-t
 - It returns the answer and the recipe ids from the search result
 - About 10 test questions with expected recipes, and a comparison of keyword-only, vector-only and hybrid search
 
-### 8.4 Ask API and page (Thu 31 Dec)
+### 8.4 Ask API and page (Thu 31 Dec) ✅
 - `POST /api/ask` calls the agent with a timeout and loads the sources by id; a keyword search in the backend when n8n fails or sleeps
 - The Ask page: a question box, a loading state, the answer and links to its sources
 - Tests with a fake n8n client, for an answer, no match, a failure and a timeout; Vitest tests for the page

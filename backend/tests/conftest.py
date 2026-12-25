@@ -63,13 +63,23 @@ def db(migrated_db):
 
 
 class FakeN8n:
-    """Stands in for the n8n client: counts the calls instead of calling n8n."""
+    """Stands in for the n8n client: counts the calls instead of calling n8n.
+
+    For "Ask", a test sets agent_answer (an AgentAnswer, or None for a failing n8n);
+    questions records what was asked.
+    """
 
     def __init__(self):
         self.embedding_starts = 0
+        self.agent_answer = None
+        self.questions = []
 
     def start_embedding(self):
         self.embedding_starts += 1
+
+    def ask(self, question):
+        self.questions.append(question)
+        return self.agent_answer
 
 
 @pytest.fixture(autouse=True)
