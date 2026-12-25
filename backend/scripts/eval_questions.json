@@ -1,0 +1,74 @@
+[
+  {
+    "question": "something sweet without an oven",
+    "expected": [
+      "No-bake lemon cheesecake",
+      "Summer Pudding"
+    ]
+  },
+  {
+    "question": "What can I cook with eggs in 20 minutes?",
+    "expected": [
+      "Bread omelette",
+      "Avocado toast with a fried egg"
+    ]
+  },
+  {
+    "question": "a healthy breakfast I can prepare the night before",
+    "expected": [
+      "Overnight oats"
+    ]
+  },
+  {
+    "question": "vegetarian dinner with lentils",
+    "expected": [
+      "One-pan red lentil dal"
+    ]
+  },
+  {
+    "question": "a cold soup for a hot summer day",
+    "expected": [
+      "Chilled cucumber and yogurt soup"
+    ]
+  },
+  {
+    "question": "quick pasta with seafood",
+    "expected": [
+      "Garlic prawn spaghetti"
+    ]
+  },
+  {
+    "question": "spicy curry with coconut milk",
+    "expected": [
+      "Amok Trey – Cambodian Fish Curry",
+      "Jamaican Curry Shrimp Recipe"
+    ]
+  },
+  {
+    "question": "chicken",
+    "expected": [
+      "Chicken wings with cumin, lemon & garlic",
+      "Smoky chicken skewers",
+      "Belgian Waterzooi Chicken",
+      "Venezuelan Coconut Chicken"
+    ]
+  },
+  {
+    "question": "Christmas baking",
+    "expected": [
+      "Mince Pies"
+    ]
+  },
+  {
+    "question": "a hearty dish with beef and potatoes",
+    "expected": [
+      "Corned Beef and Cabbage",
+      "Borsch",
+      "Poutine"
+    ]
+  },
+  {
+    "question": "how do I change a car tyre",
+    "expected": []
+  }
+]
