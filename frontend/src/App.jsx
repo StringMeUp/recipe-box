@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import Header from './components/Header.jsx'
 import RequireAuth from './components/RequireAuth.jsx'
+import Ask from './pages/Ask.jsx'
 import EditRecipe from './pages/EditRecipe.jsx'
 import Home from './pages/Home.jsx'
 import Login from './pages/Login.jsx'
@@ -47,6 +48,14 @@ function App() {
           element={
             <RequireAuth>
               <MyFavorites />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/ask"
+          element={
+            <RequireAuth>
+              <Ask />
             </RequireAuth>
           }
         />

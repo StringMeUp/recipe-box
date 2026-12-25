@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     n8n_url: str = ""
     # Sent to n8n's "Embed recipes" webhook, which checks it.
     embed_webhook_secret: str = ""
+    # Sent to n8n's "Ask agent" webhook (8.4), which checks it.
+    ask_webhook_secret: str = ""
 
     @field_validator("database_url")
     @classmethod

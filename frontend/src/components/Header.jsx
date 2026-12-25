@@ -19,6 +19,9 @@ function Header() {
         <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           {user ? (
             <>
+              <Link to="/ask" className="text-blue-600 hover:underline">
+                Ask
+              </Link>
               <Link to="/recipes/new" className="text-blue-600 hover:underline">
                 New recipe
               </Link>

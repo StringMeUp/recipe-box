@@ -128,6 +128,11 @@ export function deleteRecipe(id) {
   return request(`/recipes/${id}`, { method: 'DELETE' })
 }
 
+// {answer, sources}: answer is null when the AI part isn't available (8.4).
+export function ask(question) {
+  return request('/ask', { method: 'POST', body: { question } })
+}
+
 // Returns the recipe with its new is_favorite.
 export function setFavorite(id, isFavorite) {
   return request(`/recipes/${id}/favorite`, { method: 'PUT', body: { is_favorite: isFavorite } })

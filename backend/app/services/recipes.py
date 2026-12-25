@@ -73,11 +73,13 @@ def list_recipes(
         .offset(offset)
     ).all()
     total = db.scalar(select(func.count()).select_from(Recipe).where(*conditions))
+    return RecipeList(items=to_out_list(db, recipes, user), total=total)
+
+
+def to_out_list(db: Session, recipes: list[Recipe], user: User | None) -> list[RecipeOut]:
+    """The recipes in the API's shape, in the same order, with is_favorite for the user."""
     favorite_ids = _favorite_ids(db, user, [recipe.id for recipe in recipes])
-    return RecipeList(
-        items=[_to_out(recipe, user, favorite_ids) for recipe in recipes],
-        total=total,
-    )
+    return [_to_out(recipe, user, favorite_ids) for recipe in recipes]
 
 
 def get_recipe(db: Session, recipe_id: int, user: User | None) -> RecipeOut:
