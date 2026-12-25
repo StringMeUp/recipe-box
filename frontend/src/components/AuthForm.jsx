@@ -22,10 +22,10 @@ function AuthForm({ title, submitLabel, passwordAutoComplete, onSubmit, children
   }
 
   return (
-    <main className="mx-auto mt-16 max-w-sm px-4">
-      <h1 className="mb-6 text-2xl font-semibold">{title}</h1>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1">
+    <main className="mx-auto my-12 max-w-md px-4">
+      <form onSubmit={handleSubmit} className="card flex flex-col gap-5 p-8">
+        <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-stone-700">
           Email
           <input
             type="email"
@@ -33,10 +33,10 @@ function AuthForm({ title, submitLabel, passwordAutoComplete, onSubmit, children
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="rounded border border-gray-300 px-3 py-2"
+            className="input font-normal"
           />
         </label>
-        <label className="flex flex-col gap-1">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-stone-700">
           Password
           <input
             type="password"
@@ -46,7 +46,7 @@ function AuthForm({ title, submitLabel, passwordAutoComplete, onSubmit, children
             autoComplete={passwordAutoComplete}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="rounded border border-gray-300 px-3 py-2"
+            className="input font-normal"
           />
         </label>
         {error && (
@@ -54,15 +54,11 @@ function AuthForm({ title, submitLabel, passwordAutoComplete, onSubmit, children
             {error}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={sending}
-          className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
-        >
+        <button type="submit" disabled={sending} className="btn btn-primary">
           {submitLabel}
         </button>
       </form>
-      <p className="mt-4 text-sm text-gray-600">{children}</p>
+      <p className="mt-6 text-center text-sm text-stone-600">{children}</p>
     </main>
   )
 }

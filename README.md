@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 8.4 (Ask API and page). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes and open a recipe page. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit. On the "Ask" page, a logged-in user asks a question and gets a short answer from Claude, written by a second n8n workflow from the recipes it finds by meaning and by words, with links to them; when n8n or Claude is unavailable, the page shows the recipes a keyword search finds. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 10.1 (redesign and search fixes; run before Phase 9, see the roadmap). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes (the search updates as you type) and open a recipe page, in a redesigned look that also works on a phone. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit. On the "Ask" page, a logged-in user asks a question and gets a short answer from Claude, written by a second n8n workflow from the recipes it finds by meaning and by words, with links to them; when n8n or Claude is unavailable, the page shows the recipes a keyword search finds. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -57,7 +57,7 @@ The full API, with every endpoint and its rules, is in [specs/tech-stack.md](spe
 
 - **Backend:** Python 3.13, FastAPI, SQLAlchemy 2, Pydantic 2, Alembic for migrations
 - **Database:** PostgreSQL 17 with pgvector
-- **Frontend:** React 19, Vite, Tailwind CSS 4, React Router
+- **Frontend:** React 19, Vite, Tailwind CSS 4, React Router, the self-hosted font Plus Jakarta Sans; colours and shared styles in `frontend/src/index.css`
 - **Login:** JWT (PyJWT), Argon2 password hashes (`pwdlib`)
 - **Tests:** pytest, Vitest and React Testing Library; a UI check by Claude Code with Playwright MCP
 - **Automation:** n8n
@@ -295,19 +295,20 @@ npm run dev   # http://localhost:5173
 
 The home page is the recipe list, newest first, 12 at a time with "Load more". If it's empty, run the n8n workflow by hand (above) to import some recipes.
 
-- The tag buttons and the search box narrow the list. The search runs when you press Enter or "Search", over title, description and ingredients. Both go into the address, for example http://localhost:5173/?tag=Dessert&q=chocolate, so a reload or a shared link keeps them.
-- A card opens the recipe page at `/recipes/<id>`, with the ingredients and numbered steps. An unknown id shows "Recipe not found".
+- The tag chips and the search box narrow the list. The search runs by itself 300 ms after you stop typing (or at once on Enter), over title, description and ingredients; emptying the box, or its ✕ button, shows every recipe again. Both go into the address, for example http://localhost:5173/?tag=Dessert&q=chocolate, so a reload or a shared link keeps them. A search adds one entry to the browser history, not one per letter.
+- While the list loads it shows grey placeholder cards; above the grid is the number of recipes found. When nothing matches, "Clear filters" removes the tag and the search.
+- A card opens the recipe page at `/recipes/<id>`, with the ingredients beside the numbered steps on a wide screen. "Back to recipes" returns to the list it was opened from, filters included. An unknown id shows "Recipe not found".
 - When the API can't be reached, the list shows "Could not reach the server.".
 
 The header has "Log in" and "Register". Register at http://localhost:5173/register: a new account is logged in at once and the header shows its email. "Log out" deletes the login token from the browser's `localStorage` (DevTools → Application → Local Storage, key `token`). When the API answers `401` to a request with a token, for example after the token's 24 hours, the token is deleted and the login page is shown.
 
-Logged in, the header also has "New recipe", "My recipes" and "My favorites" (on a phone the email is hidden to make room):
+Logged in, the header also has "Ask", "My recipes", "My favorites" and "New recipe", and marks the page you're on. On a phone the links sit behind the menu button (☰) at the top right:
 
 - **New recipe** (`/recipes/new`): one form with title, description, image URL, cooking minutes, servings, ingredients and steps (one per line), and up to 3 tags. Save checks the same rules as the API and shows each problem under its field; after saving, the new recipe's page opens.
 - **Edit and Delete** appear on the page of your own recipe. Edit (`/recipes/<id>/edit`) opens the same form, filled in; for someone else's or an imported recipe it says "You can only edit your own recipes.". Delete asks "Delete this recipe?" in place; "Yes, delete" removes it and opens "My recipes".
-- **The heart** (♡ / ♥) on every card and on the recipe page saves or removes a favorite. A visitor who clicks it goes to the login page first.
+- **The heart** on every card and on the recipe page saves or removes a favorite. A visitor who clicks it goes to the login page first.
 - **My recipes** (`/my-recipes`) and **My favorites** (`/favorites`) are the same list as the home page, with tags, search and "Load more", but only your recipes or your favorites. A recipe unfavorited there disappears at the next load.
-- **Ask** (`/ask`): type a question (3–300 characters), for example "spicy curry with coconut milk", and press "Ask". While n8n and Claude work (a few seconds) the button says "Thinking…". The answer cites recipes as `[1]`, `[2]`, …, each a link to that recipe, and the recipes follow as numbered cards. Their heading says what they are: **Sources** when the answer cites at least one, **Closest recipes** when it cites none (the agent found nothing that really fits), and **Recipes matching your words** when the AI answer isn't available. To see that last case, stop n8n (`docker compose stop n8n`) and ask again: the backend answers at once from its own keyword search. `docker compose start n8n` brings the answer back. Behind it is `POST /api/ask`, which calls the "Ask agent" webhook with `ASK_WEBHOOK_SECRET` from `.env` and waits up to 30 seconds.
+- **Ask** (`/ask`): type a question (3–300 characters), for example "spicy curry with coconut milk", and press "Ask", or click one of the example questions under the box. While n8n and Claude work (a few seconds) the button says "Thinking…". The answer cites recipes as `[1]`, `[2]`, …, each a link to that recipe, and the recipes follow as numbered cards. Their heading says what they are: **Sources** when the answer cites at least one, **Closest recipes** when it cites none (the agent found nothing that really fits), and **Recipes matching your words** when the AI answer isn't available. To see that last case, stop n8n (`docker compose stop n8n`) and ask again: the backend answers at once from its own keyword search. `docker compose start n8n` brings the answer back. Behind it is `POST /api/ask`, which calls the "Ask agent" webhook with `ASK_WEBHOOK_SECRET` from `.env` and waits up to 30 seconds.
 
 These pages send a visitor to the login page, and back to the page after logging in.
 

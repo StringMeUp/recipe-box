@@ -14,7 +14,15 @@ vi.mock('../services/api.js', async (importOriginal) => ({
 }))
 
 function recipe(id, title) {
-  return { id, title, description: null, cook_minutes: null, image_url: null, tags: [], is_favorite: false }
+  return {
+    id,
+    title,
+    description: null,
+    cook_minutes: null,
+    image_url: null,
+    tags: [],
+    is_favorite: false,
+  }
 }
 
 const stew = recipe(7, 'Bean stew')
@@ -39,6 +47,17 @@ describe('Ask page', () => {
     vi.resetAllMocks()
     getToken.mockReturnValue('abc')
     getMe.mockResolvedValue({ id: 1, email: 'ana@example.com' })
+  })
+
+  it('asks an example question at once and puts it in the box', async () => {
+    ask.mockResolvedValue({ answer: 'Try the stew [1].', sources: [stew] })
+    renderAsk()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Something sweet without an oven' }))
+
+    expect(ask).toHaveBeenCalledExactlyOnceWith('Something sweet without an oven')
+    expect(screen.getByLabelText('Your question')).toHaveValue('Something sweet without an oven')
+    expect(await screen.findByRole('link', { name: '[1]' })).toHaveAttribute('href', '/recipes/7')
   })
 
   it('shows a loading state, then the answer with linked citations and the sources', async () => {
@@ -83,7 +102,9 @@ describe('Ask page', () => {
 
     askQuestion('pumpkin')
 
-    expect(await screen.findByRole('heading', { name: 'Recipes matching your words' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Recipes matching your words' }),
+    ).toBeInTheDocument()
     expect(screen.getByText(/AI answer isn't available right now/)).toBeInTheDocument()
     expect(screen.getByText('Pumpkin soup')).toBeInTheDocument()
   })

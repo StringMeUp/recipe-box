@@ -75,10 +75,10 @@ function Field({ name, label, error, hint, multiline, value, onChange, ...inputP
   const Input = multiline ? 'textarea' : 'input'
   return (
     <div className="flex flex-1 flex-col gap-1">
-      <label className="flex flex-col gap-1">
-        <span>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold text-stone-700">
           {label}
-          {hint && <span className="ml-1 text-sm text-gray-500">({hint})</span>}
+          {hint && <span className="ml-1 text-sm font-normal text-stone-500">({hint})</span>}
         </span>
         <Input
           name={name}
@@ -86,7 +86,7 @@ function Field({ name, label, error, hint, multiline, value, onChange, ...inputP
           onChange={(event) => onChange(name, event.target.value)}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${name}-error` : undefined}
-          className={`rounded border px-3 py-2 ${error ? 'border-red-500' : 'border-gray-300'}`}
+          className={`input ${error ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : ''}`}
           {...inputProps}
         />
       </label>
@@ -149,7 +149,7 @@ function RecipeForm({ recipe = null, onSubmit }) {
 
   return (
     // noValidate: our own messages show under each field instead of the browser's bubbles.
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} noValidate className="card flex flex-col gap-5 p-6 sm:p-8">
       <Field {...field('title')} label="Title" />
       <Field {...field('description')} label="Description" hint="optional" multiline rows={2} />
       <Field {...field('image_url')} label="Image URL" hint="optional" type="url" />
@@ -166,8 +166,8 @@ function RecipeForm({ recipe = null, onSubmit }) {
       <Field {...field('steps')} label="Steps" hint="one per line" multiline rows={6} />
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1">
-          Tags <span className="text-sm text-gray-500">(up to {MAX_TAGS})</span>
+        <legend className="mb-1 text-sm font-semibold text-stone-700">
+          Tags <span className="font-normal text-stone-500">(up to {MAX_TAGS})</span>
         </legend>
         <div className="flex flex-wrap gap-2">
           {allTags.map(({ id, name }) => {
@@ -179,11 +179,7 @@ function RecipeForm({ recipe = null, onSubmit }) {
                 aria-pressed={on}
                 disabled={!on && tags.length >= MAX_TAGS}
                 onClick={() => toggleTag(name)}
-                className={`rounded-full border px-3 py-1 text-sm disabled:opacity-40 ${
-                  on
-                    ? 'border-amber-600 bg-amber-600 text-white'
-                    : 'border-gray-300 hover:bg-gray-100'
-                }`}
+                className={`chip ${on ? 'chip-active' : ''}`}
               >
                 {name}
               </button>
@@ -198,11 +194,7 @@ function RecipeForm({ recipe = null, onSubmit }) {
           {formError}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={sending}
-        className="self-start rounded bg-amber-600 px-4 py-2 text-white disabled:opacity-50"
-      >
+      <button type="submit" disabled={sending} className="btn btn-primary self-start">
         {sending ? 'Saving…' : 'Save'}
       </button>
     </form>

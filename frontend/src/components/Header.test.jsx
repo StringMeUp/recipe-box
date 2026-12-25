@@ -69,4 +69,42 @@ describe('Header', () => {
     expect(screen.getByText('Login page')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument()
   })
+
+  it('opens and closes the phone menu, and a link closes it', async () => {
+    api.getToken.mockReturnValue('abc')
+    api.getMe.mockResolvedValue({ id: 1, email: 'ana@example.com' })
+    renderHeader()
+    await screen.findByText('ana@example.com')
+
+    const menu = screen.getByRole('button', { name: 'Open menu' })
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('navigation')).toHaveClass('hidden')
+
+    fireEvent.click(menu)
+    expect(screen.getByRole('button', { name: 'Close menu' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(screen.getByRole('navigation')).not.toHaveClass('hidden')
+
+    fireEvent.click(screen.getByRole('link', { name: 'My recipes' }))
+    expect(screen.getByRole('button', { name: 'Open menu' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(screen.getByRole('navigation')).toHaveClass('hidden')
+  })
+
+  it('marks the link of the current page', async () => {
+    api.getToken.mockReturnValue('abc')
+    api.getMe.mockResolvedValue({ id: 1, email: 'ana@example.com' })
+    renderHeader('/favorites')
+    await screen.findByText('ana@example.com')
+
+    expect(screen.getByRole('link', { name: 'My favorites' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.getByRole('link', { name: 'My recipes' })).not.toHaveAttribute('aria-current')
+  })
 })

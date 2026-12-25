@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { setFavorite } from '../services/api.js'
+import { HeartIcon } from './Icons.jsx'
 import { useAuth } from './useAuth.js'
 
 // The heart. onChange(recipe) gets the recipe the server sent back, so the
@@ -34,9 +35,9 @@ function FavoriteButton({ recipe, onChange, className = '' }) {
       disabled={loading || sending}
       aria-label={recipe.is_favorite ? 'Remove from favorites' : 'Add to favorites'}
       aria-pressed={recipe.is_favorite}
-      className={`flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-xl leading-none text-red-600 shadow hover:bg-white disabled:opacity-60 ${className}`}
+      className={`flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-rose-600 shadow-md transition hover:scale-105 hover:bg-white disabled:opacity-60 ${className}`}
     >
-      {recipe.is_favorite ? '♥' : '♡'}
+      <HeartIcon filled={recipe.is_favorite} className="h-6 w-6" />
     </button>
   )
 }

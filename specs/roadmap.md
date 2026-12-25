@@ -137,7 +137,7 @@ Done when the app has its new design, recipes show their videos, the README is c
 
 Re-planned on 25 Dec: the UI got a redesign and a better search, and recipes got videos and source links. 10.1 and 10.2 run before Phase 9, out of order: the first `terraform apply` is fixed on Fri 1 January, the days until then are free, and so the site goes live with the new design. Until 1 January only the local database exists, so no live data needs a backfill: in 10.2 the local recipes are deleted after the migration and imported again.
 
-### 10.1 Redesign and search fixes (Sat 26 Dec)
+### 10.1 Redesign and search fixes (Sat 26 Dec) ✅
 - A new look for every page in the style of large recipe sites (big photos, a search box at the top, tag chips, clean cards), with our own colours and name: a header with a logo, the current page marked and a menu on phones; a recipe page with a photo on top, ingredients beside the steps on desktop
 - The search updates as you type after a short pause, has a clear button, and an empty box shows every recipe again
 - "← All recipes" goes back to the list with its filters; placeholder cards while loading; a recipe count; "Clear filters" when nothing matches; example questions on the Ask page

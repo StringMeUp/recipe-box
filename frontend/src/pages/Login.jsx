@@ -22,7 +22,7 @@ function Login() {
       onSubmit={handleSubmit}
     >
       No account yet?{' '}
-      <Link to="/register" className="text-blue-600 hover:underline">
+      <Link to="/register" className="link">
         Register
       </Link>
     </AuthForm>
