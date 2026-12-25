@@ -104,7 +104,7 @@ Done when "Ask" answers with sources, through hybrid search (pgvector and full-t
 - `POST /api/embeddings` with the ingest key, Nomic's prefixes added by the backend, and the model downloaded at build time
 - Tests with a fake model, for both prefixes, the order of the vectors, the limits and a wrong key
 
-### 8.2 n8n workflow "Embed recipes" (Thu 31 Dec)
+### 8.2 n8n workflow "Embed recipes" (Thu 31 Dec) ✅
 - `n8n/embed-recipes.json`: webhook with a secret, hourly schedule, and by hand. It embeds recipes without an embedding in batches and writes only `embedding`
 - `n8n/rag-role.sql` for the `n8n_rag` role
 - After a create, update or import, the backend clears the embedding and calls the webhook in the background

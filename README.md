@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 8.1 (embedding endpoint and pgvector). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes and open a recipe page. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model for n8n, and Postgres has a column to store them; the "Ask" feature built on them comes in steps 8.2–8.4. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 8.2 (n8n workflow "Embed recipes"). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes and open a recipe page. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit; the "Ask" feature built on them comes in steps 8.3–8.4. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -92,7 +92,7 @@ All columns, constraints and indexes are in [specs/tech-stack.md](specs/tech-sta
 ```
 backend/     FastAPI app, Alembic migrations and pytest tests
 frontend/    React app and Vitest tests                             (from step 1.4)
-n8n/         the exported workflows: import (5.1), embed (8.2), ask (8.3)
+n8n/         the exported workflows: import (5.1), embed (8.2), ask (8.3); n8n's database role (8.2)
 infra/       Terraform for Render                                   (step 9.1)
 specs/       mission, tech stack, roadmap, and one folder per step
 .github/     CI workflow; the deploy workflow comes in step 9.2
@@ -211,9 +211,32 @@ curl -X POST localhost:8000/api/embeddings -H 'X-API-Key: local-ingest-key' -H '
                                             # a wrong or missing X-API-Key: 401
 ```
 
-Postgres stores the vectors in `recipes.embedding` (`vector(768)`, from pgvector), with an HNSW index for cosine distance. It stays empty until n8n's "Embed recipes" workflow fills it (step 8.2).
+Postgres stores the vectors in `recipes.embedding` (`vector(768)`, from pgvector), with an HNSW index for cosine distance. n8n's "Embed recipes" workflow fills it (below).
 
 **Memory check.** Render's free plan gives the API 512 MB. `python -m scripts.memory_check` (in `backend/`, with Docker and the backend running) builds a throwaway Linux image of the backend, runs it with 512 MB and no swap, embeds 50 recipes from your local API in batches of 5 and 10 questions, and passes if the container isn't killed and peaks at 400 MB or less. It needs at least 50 recipes, so run the import a few times first. Result in step 8.1: **361 MB** peak (the backend process alone: 411 MB, which also counts the model file it shares with the file cache). That needed three settings in `app/services/embeddings.py`: one thread, no memory pool kept by onnxruntime, and at most 512 tokens computed at once. Without them the peak was 448 MB. The check ran on ARM Linux (Docker on a Mac); Render is x86, so its numbers will be close but not identical.
+
+### Embed recipes with n8n
+
+`n8n/embed-recipes.json` gives every recipe without a vector its vector. It reads up to 200 such recipes, takes them 10 at a time, builds one text per recipe (title, description, ingredients, tags and cooking time), gets the vectors from `POST /api/embeddings`, and saves each one, unless the recipe was edited in the meantime. It runs every hour, by hand, and when the backend calls its webhook: after a recipe is created, edited or imported, the backend clears the old vector and pokes the workflow in the background. If n8n is down, the recipe is saved anyway and the next run catches up.
+
+n8n logs in to Postgres as its own role, `n8n_rag`, which may read recipes and their tags and write only the `embedding` column: nothing on users, no deletes. One-time setup, with Postgres running and the migrations applied:
+
+1. **The role:** `docker compose exec -T postgres psql -U app -d recipes < n8n/rag-role.sql`, then `docker compose exec postgres psql -U app -d recipes -c '\password n8n_rag'`, which asks for a password of your choice. Running the script again is safe.
+2. **`.env`:** add `N8N_URL=http://localhost:5678` and an `EMBED_WEBHOOK_SECRET` (see `.env.example`), then `docker compose up -d` so n8n gets the secret, and restart the backend.
+3. **The credential:** in n8n, *Overview* → *Create* → *Credential* → *Postgres*, named exactly `Recipe Box DB (n8n_rag)`: host `postgres`, port `5432`, database `recipes`, user `n8n_rag`, the password from step 1, SSL off.
+4. **The workflow:** *Import from File…* → `n8n/embed-recipes.json` → *Save*. n8n picks the credential by its name; if a Postgres node shows a warning, choose `Recipe Box DB (n8n_rag)` in it.
+5. **Run by hand:** *Execute workflow*. Then every recipe has a vector:
+
+```bash
+docker compose exec postgres psql -U app -d recipes -c 'SELECT count(*), count(embedding) FROM recipes'   # both numbers equal
+```
+
+6. **Publish** the workflow, so the hourly run and the webhook work:
+
+```bash
+curl -i -X POST localhost:5678/webhook/embed-recipes -H 'X-Webhook-Secret: <EMBED_WEBHOOK_SECRET from .env>'
+                                            # 202 {"started":true}; a wrong or missing secret: 403
+```
 
 ### Daily import with n8n
 
@@ -278,7 +301,7 @@ cd frontend
 npm test
 ```
 
-Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service, and never download the embedding model: the embedding tests use a fake model. The MCP tests call each tool through the MCP SDK's in-memory client, with the server's `httpx` client swapped for the test app, so no server or port is needed. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 with pgvector that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`. The result shows on the pull request as a green tick or a red cross.
+Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service, and never download the embedding model: the embedding tests use a fake model, and every test gets a fake n8n client that only counts calls. The role tests run `n8n/rag-role.sql` on `recipes_test` and check what `n8n_rag` may do with `SET ROLE`, so they need no password. The MCP tests call each tool through the MCP SDK's in-memory client, with the server's `httpx` client swapped for the test app, so no server or port is needed. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 with pgvector that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`. The result shows on the pull request as a green tick or a red cross.
 
 ## UI check
 

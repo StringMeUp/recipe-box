@@ -87,7 +87,7 @@ Details:
 - **`POST /api/recipes/import`** takes `{external_id, title, ingredients, steps, image_url, tags}`. It saves with `INSERT ... ON CONFLICT (external_id) DO NOTHING`, so two runs at once can't create a duplicate.
 - **`POST /api/embeddings`** puts Nomic's prefix before each text, because `fastembed` doesn't: `search_document: ` for `document`, `search_query: ` for `query`. The model is loaded on the first call and kept. Only n8n uses this endpoint.
 - **After saving a recipe** (`POST` or `PUT /api/recipes`, or an import that creates one), the backend:
-  - sets `embedding` to null in the same transaction, so a stale vector is never searched
+  - on `PUT`, sets `embedding` to null in the same transaction (a new recipe has none), so a stale vector is never searched. `PUT` also sets `updated_at`, even when only the tags change, so a run that read the old version can't save its vector
   - after the response, in the background, calls `POST {N8N_URL}/webhook/embed-recipes` with `X-Webhook-Secret: EMBED_WEBHOOK_SECRET` and a 5-second timeout. A failure is logged and ignored: the recipe is saved, and the next scheduled run of "Embed recipes" catches up. With `N8N_URL` empty there is no call.
 - **`POST /api/ask`** (step 8.4):
   - calls `POST {N8N_URL}/webhook/ask` with `X-Webhook-Secret: ASK_WEBHOOK_SECRET`, body `{question}`, and a 30-second timeout
@@ -107,7 +107,7 @@ Details:
 - **In the frontend:** the token is kept in `localStorage` and sent by `services/api.js`. It's deleted on `401`, and the login page is shown. The pages for writing a recipe, "My recipes", "My favorites" and "Ask" send a visitor to the login page first.
 - **Ingest key:** header `X-API-Key`, compared with `INGEST_API_KEY` in constant time. Only n8n uses it, for the import and for embeddings.
 - **Webhook secrets:** each n8n webhook checks the header `X-Webhook-Secret` against its own variable (`IMPORT_WEBHOOK_SECRET`, `EMBED_WEBHOOK_SECRET`, `ASK_WEBHOOK_SECRET`) and answers `403` to anything else. The backend is the only caller of the embed and ask webhooks.
-- **n8n's database role** (step 8.2): n8n logs in to Postgres as `n8n_rag`, never as `app`. `n8n/rag-role.sql`, run by hand with `psql` after the migrations, creates it with `SELECT` on `recipes`, `tags` and `recipe_tags`, and `UPDATE` on `recipes.embedding` only. Its password is passed to `psql` as a variable when the script is run, so it is in no file. It's a script, not a migration, because roles belong to the whole server, which `recipes` and `recipes_test` share.
+- **n8n's database role** (step 8.2): n8n logs in to Postgres as `n8n_rag`, never as `app`. `n8n/rag-role.sql`, run by hand with `psql` after the migrations, creates it with `SELECT` on `recipes`, `tags` and `recipe_tags`, and `UPDATE` on `recipes.embedding` only. Its password is set afterward with `psql`'s `\password n8n_rag`, which asks for it, so it's in no file and no command line. The script is plain SQL, so the tests run the same file. It's a script, not a migration, because roles belong to the whole server, which `recipes` and `recipes_test` share.
 
 ## n8n
 
@@ -123,10 +123,10 @@ Three workflows, each exported to `n8n/`.
 
 ### Embed recipes (step 8.2)
 
-- `n8n/embed-recipes.json` has three triggers: every hour, by hand, and the webhook `POST /webhook/embed-recipes` (secret `EMBED_WEBHOOK_SECRET`), which the backend calls after a recipe is saved.
-- In a loop, it reads up to 10 recipes whose `embedding` is null, oldest first, with their tags and `updated_at`, through the `n8n_rag` credential. It stops when none are left, or after 20 batches.
+- `n8n/embed-recipes.json` has three triggers: every hour, by hand, and the webhook `POST /webhook/embed-recipes` (secret `EMBED_WEBHOOK_SECRET`), which the backend calls after a recipe is saved. The webhook answers `202 {"started": true}` at once and embeds afterward, so the caller never waits.
+- One `SELECT` reads up to 200 recipes whose `embedding` is null, oldest first, with their tags and `updated_at::text` (as text, because n8n's dates keep milliseconds and Postgres keeps microseconds), through the `n8n_rag` credential. "Loop Over Items" then takes them 10 at a time. With nothing to embed, the run ends there.
 - For each recipe it builds one text: title, description, ingredients, tags and cooking time, each on its own labelled line, cut at 8000 characters. Steps are left out.
-- It sends the batch to `POST /api/embeddings` with `"kind": "document"` and the ingest key, then saves each vector with `UPDATE recipes SET embedding = $1 WHERE id = $2 AND updated_at = $3 AND embedding IS NULL`. If the recipe was edited in the meantime, nothing is written and the next batch takes the new version. Two runs at once can't overwrite each other.
+- It sends the batch to `POST /api/embeddings` with `"kind": "document"` and the ingest key, then saves each vector with `UPDATE recipes SET embedding = $1::vector WHERE id = $2 AND updated_at = $3::timestamptz AND embedding IS NULL`. If the recipe was edited in the meantime, nothing is written and the next run takes the new version (the edit's own webhook call starts one). Two runs at once can't overwrite each other.
 
 ### Ask agent (step 8.3)
 
@@ -154,7 +154,7 @@ Three workflows, each exported to `n8n/`.
 - Create the owner account right after the first start. Until then, anyone who opens the address can claim it.
 - From Phase 8 on, the live "Ask" needs n8n online. A sleeping n8n takes about a minute to wake, longer than the 30-second timeout, so the first question after a quiet spell gets the keyword fallback and wakes n8n for the next one.
 - **Getting the workflows there**, after the owner account exists:
-  1. Run `n8n/rag-role.sql` with `psql` from the Mac against the Render database's external URL, typing the `n8n_rag` password in the shell.
+  1. Run `n8n/rag-role.sql` with `psql` against the Render database's external URL, then `\password n8n_rag`, which asks for the password.
   2. In the live n8n, create the two credentials by hand: `Anthropic` with the Claude key, and `Recipe Box DB (n8n_rag)` with the database's internal host name, database name, `n8n_rag` and its password. Neither goes to Terraform, GitHub or a file.
   3. Import `import-recipes.json`, `embed-recipes.json` and `ask-agent.json` with *Import from File…*, pick the two credentials in their nodes, and publish all three.
 - Terraform gives n8n `BACKEND_URL`, `INGEST_API_KEY` and the three webhook secrets, and gives the API `N8N_URL` and the same `EMBED_WEBHOOK_SECRET` and `ASK_WEBHOOK_SECRET`.
