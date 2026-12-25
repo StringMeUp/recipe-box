@@ -10,14 +10,15 @@
 - **Filters:** one tag, a text search in title, description and ingredients, "My recipes", "My favorites", and "Load more".
 - **Favorites:** a heart on every recipe saves it to your favorites.
 - **Daily import:** n8n adds 3 random recipes from TheMealDB every day, so the collection grows even before anyone writes one. Imported recipes belong to no one and can't be changed.
-- **Ask:** a question gets a short answer written from the matching recipes, with links to them.
+- **Ask:** a question gets a short answer written from the matching recipes, with links to them. Recipes are found by meaning as well as by words (hybrid search), so "something sweet without an oven" can find a no-bake cheesecake.
 - **MCP server:** an AI assistant such as Claude Code can search recipes, read a recipe and add a recipe.
 
 ## Principles
 
-1. The backend owns the rules. n8n only does timing, fetching and the call to the backend.
+1. The backend owns the rules for users and recipes: validation, ownership and duplicates. n8n runs the scheduled import and the RAG pipeline: one workflow embeds recipes, and an AI agent searches them and writes the answer for "Ask". Imports still go through the API. In the database, n8n writes only a recipe's embedding, reads recipes through fixed, parameterized queries, and logs in to Postgres as a role allowed nothing more.
+   - *Why this changed (Phase 8 re-plan, 25 Dec):* the course's professor showed RAG as two n8n workflows, one that embeds new data and one AI agent that reads it and answers. Building Ask that way follows the course and makes the pipeline visible as workflows. The embeddings themselves are still made in the backend, which owns the model.
 2. No duplicates: the database refuses a second imported recipe with the same TheMealDB id.
-3. AI is optional. Without a key, or when the AI call fails, "Ask" shows the matching recipes without an answer.
+3. AI is optional. When n8n or Claude fails, is asleep or is too slow, "Ask" shows recipes from a keyword search without an answer. Saving a recipe never waits for n8n: a recipe without an embedding is caught up later.
 4. Reading is open. A change needs a login, or the ingest key for n8n. Users change only their own recipes and favorites.
 
 ## Out of scope
@@ -31,3 +32,4 @@ Admin roles, password reset, email, comments, ratings, uploading images (a recip
 - A new user can register on the live site, write a recipe, edit it and delete it.
 - A favorite is still there after a reload and a new login. A visitor without a login can't change anything, and a user can't change someone else's recipe.
 - An answer from "Ask" links to the recipes it came from.
+- A recipe saved while n8n is down is still saved, and it can be found by meaning after n8n's next scheduled run.

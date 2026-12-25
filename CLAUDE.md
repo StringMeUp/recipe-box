@@ -15,12 +15,13 @@ The roadmap follows the course's 10 phases. Each phase is split into steps numbe
 ## Rules
 - Never push, open pull requests, or run `terraform apply` or `terraform destroy`. The user does that.
 - Commit in the user's name (the git config author) and never add a `Co-Authored-By` line or any other AI attribution to a commit. Each commit has a short subject line and a one- or two-sentence description. A pull request description drafted by `/pr-draft` keeps its Claude Code line.
-- Never read, print or commit `.env`, `*.tfvars` or Terraform state. `.env.example` shows the variable names.
+- Never read, print or commit `.env`, `*.tfvars` or Terraform state. `.env.example` shows the variable names. Exported n8n workflows hold no secrets: the Claude key and the database password live only in n8n credentials.
 - Never ask for an API key, password or connection string in the chat. If the user pastes one, tell them to rotate it.
 - Each commit leaves the project working: code, its tests and its README change go in the same commit.
 - Anything left over from an earlier step, such as a tick or a small fix, goes into the next step's commit, never into a commit of its own.
 - Only the current step. No extra features or abstractions.
-- The API in `specs/tech-stack.md` is the contract. From step 6.1 on, `n8n/import-recipes.json` and the MCP server follow it, and the backend doesn't change it to suit them.
+- The API in `specs/tech-stack.md` is the contract. From step 6.1 on, the n8n workflows in `n8n/` and the MCP server follow it, and the backend doesn't change it to suit them.
+- n8n reads and writes the database only as the `n8n_rag` role, with fixed, parameterized queries. Never SQL written by a model.
 - Prefer the simplest thing that meets the spec.
 - Add or update tests for changed behavior. A test must be able to fail for a real bug.
 - Update `README.md` when how-to-run changes.
