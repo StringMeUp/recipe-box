@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 7.1 (MCP server). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes and open a recipe page. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 8.1 (embedding endpoint and pgvector). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes and open a recipe page. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model for n8n, and Postgres has a column to store them; the "Ask" feature built on them comes in steps 8.2–8.4. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -116,7 +116,9 @@ docker compose up -d --wait   # returns once both services are healthy
 docker compose ps             # both show "healthy"
 ```
 
-- **Postgres 17** on `localhost:5432`: user `app`, password `app`, database `recipes`. Backend tests use a second database, `recipes_test`, on the same server.
+- **Postgres 17 with pgvector** (image `pgvector/pgvector:0.8.7-pg17-trixie`) on `localhost:5432`: user `app`, password `app`, database `recipes`. Backend tests use a second database, `recipes_test`, on the same server.
+
+If you ran Postgres before step 8.1 (image `postgres:17`), `docker compose up -d --wait` replaces the container and keeps the data: the volume is the same, and both images are Postgres 17 on Debian 13.
 - **n8n** on http://localhost:5678. On the first visit, create the owner account. Recipe Box's n8n has one user.
 
 Both ports listen on `localhost` only. To open a database shell:
@@ -147,6 +149,7 @@ cd backend
 python3.13 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+python -m scripts.download_model   # once: the embedding model, about 130 MB, into backend/.models/
 alembic upgrade head
 uvicorn app.main:app --reload   # http://localhost:8000
 ```
@@ -195,6 +198,22 @@ curl -i -X POST localhost:8000/api/recipes/import -H 'X-API-Key: local-ingest-ke
                                             # the same again: 200, the stored recipe with "created": false
                                             # a wrong or missing X-API-Key: 401
 ```
+
+### Embeddings
+
+n8n turns recipes and questions into vectors through `POST /api/embeddings`, with the same ingest key. The backend runs the open-source model nomic-embed-text v1.5 itself (with `fastembed`) and puts Nomic's prefix before each text: `search_document: ` for `"kind": "document"`, `search_query: ` for `"kind": "query"`. It loads the model from `backend/.models/` on the first call (a few seconds) and keeps it; it never downloads it while answering. Without `python -m scripts.download_model` (above), the endpoint answers `503`.
+
+```bash
+curl -X POST localhost:8000/api/embeddings -H 'X-API-Key: local-ingest-key' -H 'Content-Type: application/json' \
+  -d '{"texts": ["Title: Pancakes\nIngredients: flour, eggs, milk"], "kind": "document"}'
+                                            # 200 {"embeddings": [[0.01, -0.04, ... 768 numbers]]}
+                                            # 1–16 texts of 1–8000 characters; otherwise 422
+                                            # a wrong or missing X-API-Key: 401
+```
+
+Postgres stores the vectors in `recipes.embedding` (`vector(768)`, from pgvector), with an HNSW index for cosine distance. It stays empty until n8n's "Embed recipes" workflow fills it (step 8.2).
+
+**Memory check.** Render's free plan gives the API 512 MB. `python -m scripts.memory_check` (in `backend/`, with Docker and the backend running) builds a throwaway Linux image of the backend, runs it with 512 MB and no swap, embeds 50 recipes from your local API in batches of 5 and 10 questions, and passes if the container isn't killed and peaks at 400 MB or less. It needs at least 50 recipes, so run the import a few times first. Result in step 8.1: **361 MB** peak (the backend process alone: 411 MB, which also counts the model file it shares with the file cache). That needed three settings in `app/services/embeddings.py`: one thread, no memory pool kept by onnxruntime, and at most 512 tokens computed at once. Without them the peak was 448 MB. The check ran on ARM Linux (Docker on a Mac); Render is x86, so its numbers will be close but not identical.
 
 ### Daily import with n8n
 
@@ -259,7 +278,7 @@ cd frontend
 npm test
 ```
 
-Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service. The MCP tests call each tool through the MCP SDK's in-memory client, with the server's `httpx` client swapped for the test app, so no server or port is needed. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`. The result shows on the pull request as a green tick or a red cross.
+Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service, and never download the embedding model: the embedding tests use a fake model. The MCP tests call each tool through the MCP SDK's in-memory client, with the server's `httpx` client swapped for the test app, so no server or port is needed. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 with pgvector that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`. The result shows on the pull request as a green tick or a red cross.
 
 ## UI check
 

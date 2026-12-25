@@ -97,7 +97,7 @@ Done when at least 3 tools work from an agent.
 ## Phase 8: RAG (Thu 31 Dec)
 Done when "Ask" answers with sources, through hybrid search (pgvector and full-text search) run by two n8n workflows: one embeds new recipes, and an AI agent searches them and answers. Re-planned on 25 Dec: see Principle 1 in `mission.md`.
 
-### 8.1 Embedding endpoint and pgvector (Thu 31 Dec)
+### 8.1 Embedding endpoint and pgvector (Thu 31 Dec) ✅
 - **First, before any migration:** a memory check. The backend with the model loaded runs in a Linux container limited to 512 MB, embeds 50 recipes in small batches and answers 10 questions. If it's killed or peaks above 400 MB, stop and report to the user.
 - Postgres switched to the `pgvector/pgvector` image for Postgres 17, locally and in CI; the local data is kept
 - A migration enables `vector` and adds the nullable `recipes.embedding vector(768)` with an HNSW cosine index
