@@ -127,7 +127,7 @@ Done when Terraform creates the hosting on Render, the workflows run on n8n Clou
 - gitleaks over the git history and the working tree; rotation steps for anything found
 - `tech-stack.md` and this roadmap rewritten for Render plus n8n Cloud, the remote MCP server and the Obsidian MCP
 
-### 9.2 First deployment on Render
+### 9.2 First deployment on Render ✅
 - **First:** Render's Postgres offers `vector` and lets its user create a role
 - `infra/main.tf` for Postgres, the API and the static site; the API's build downloads the embedding model; Terraform generates the app's secrets; the user runs `terraform apply`; the live page reaches the live API
 

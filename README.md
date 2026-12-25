@@ -18,6 +18,7 @@ Course project for **IT 502 AI-Driven Software Engineering** at International Bu
 - [UI check](#ui-check)
 - [MCP server](#mcp-server)
 - [Live app](#live-app)
+- [Deploy to Render](#deploy-to-render)
 - [How this project is built](#how-this-project-is-built)
 - [Roadmap](#roadmap)
 
@@ -93,7 +94,7 @@ All columns, constraints and indexes are in [specs/tech-stack.md](specs/tech-sta
 backend/     FastAPI app, Alembic migrations and pytest tests
 frontend/    React app and Vitest tests                             (from step 1.4)
 n8n/         the exported workflows: import (5.1), embed (8.2), ask (8.3); n8n's database role (8.2)
-infra/       Terraform for Render                                   (step 9.1)
+infra/       Terraform for Render                                   (step 9.2)
 specs/       mission, tech stack, roadmap, and one folder per step
 .github/     CI workflow; the deploy workflow comes in step 9.2
 CLAUDE.md    rules for the coding agent
@@ -383,7 +384,59 @@ To start it by hand, for example for another MCP client: `cd backend && source .
 
 ## Live app
 
-*Coming in step 9.1:* the public URL.
+- **Site:** https://recipe-box-sam.onrender.com
+- **API:** https://recipe-box-api-ahnr.onrender.com (health: `/api/health`, docs: `/docs`)
+
+Both run on Render's free plan, which sleeps after 15 minutes without traffic: the first request after a pause takes about a minute. Until step 9.3 connects n8n Cloud, "Ask" shows keyword results without an answer, and new recipes come only from users (no daily import yet).
+
+## Deploy to Render
+
+Terraform in `infra/` creates the database, the API and the static site on Render's free plan, in Frankfurt (step 9.2). Terraform generates the app's secrets (`JWT_SECRET`, `INGEST_API_KEY`, the three webhook secrets) and keeps them in the local state, which is never committed. Render's own auto-deploy is off: until step 9.4, deploy a new `main` with **Manual Deploy** in the Render dashboard.
+
+**Once:**
+
+1. Install Terraform: `brew install hashicorp/tap/terraform`
+2. In Render: avatar → Account Settings → API Keys → Create API Key. Keep it in a password manager.
+3. In a terminal (these last only for that window; never put them in a file):
+   ```bash
+   export RENDER_API_KEY=<your key>
+   curl -s -H "Authorization: Bearer $RENDER_API_KEY" https://api.render.com/v1/owners   # shows your workspace id
+   export RENDER_OWNER_ID=<the workspace id, starting with tea->
+   ```
+   Use the workspace id (`tea-…`), not your user id (`usr-…`): Render answers `not found: owner` for a user id. If there is no `tea-` id, create a workspace in the dashboard, then a new API key inside it.
+
+4. Allow your own IP to reach the database (everyone else is refused; the API isn't affected, it uses Render's private network):
+   ```bash
+   cp infra/terraform.tfvars.example infra/terraform.tfvars
+   curl -s https://api.ipify.org      # your IP; put it in infra/terraform.tfvars as "<ip>/32"
+   ```
+   When your IP changes (DataGrip or psql stop connecting), update that file and run `terraform -chdir=infra apply`. git ignores `terraform.tfvars`.
+
+**First deployment, in two stages,** from the repository root:
+
+```bash
+terraform -chdir=infra init
+
+# Stage 1: the database alone
+terraform -chdir=infra apply -target=render_postgres.db
+
+# Role check: vector and CREATE ROLE must work for step 9.3. Uses psql from the local Postgres
+# container (docker compose up -d first); the URL is read inside the command, so it's never shown.
+docker compose exec -T postgres psql "$(terraform -chdir=infra output -raw database_external_url)" \
+  -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector;" \
+  -c "CREATE ROLE n8n_rag_check;" -c "DROP ROLE n8n_rag_check;"
+# Expect CREATE EXTENSION, CREATE ROLE, DROP ROLE. Anything else: stop here.
+
+# Stage 2: the API, the site and the CORS env group
+terraform -chdir=infra apply
+terraform -chdir=infra output
+```
+
+**Once after the first full apply:** in the Render dashboard, `recipe-box-api` → Manual Deploy → Deploy latest commit. The API's first deploy starts before the `recipe-box-cors` env group is linked, so it runs without `CORS_ORIGINS` and the live site's requests are blocked until this redeploy. The same goes for any later change to that env group.
+
+Terraform creates the services outside any Render project. You can move them into one in the dashboard; Terraform ignores which project they're in (`ignore_changes = [environment_id]`).
+
+The API's first build takes a few minutes: it installs the Python packages and downloads the embedding model. Its start command runs `alembic upgrade head` before the server starts. To read a generated secret later (for n8n Cloud in 9.3): `terraform -chdir=infra output -raw ingest_api_key`. Never commit `infra/terraform.tfstate`; losing it means Terraform no longer knows the services, so keep a private backup.
 
 ## How this project is built
 
