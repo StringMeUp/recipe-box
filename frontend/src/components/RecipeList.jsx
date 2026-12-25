@@ -102,12 +102,22 @@ function RecipeList({ mine, favorites, title, emptyMessage, hero }) {
     }
   }
 
-  // A heart click swaps in the recipe the server sent back.
+  // A heart click swaps in the recipe the server sent back. On "My favorites" an
+  // unfavorited recipe leaves the list instead, and the total drops with it, so
+  // "Load more" still asks for the right offset.
   function replaceRecipe(updated) {
-    setResult((current) => ({
-      ...current,
-      items: current.items.map((item) => (item.id === updated.id ? updated : item)),
-    }))
+    setResult((current) =>
+      favorites && !updated.is_favorite
+        ? {
+            ...current,
+            items: current.items.filter((item) => item.id !== updated.id),
+            total: current.total - 1,
+          }
+        : {
+            ...current,
+            items: current.items.map((item) => (item.id === updated.id ? updated : item)),
+          },
+    )
   }
 
   // Changing the address re-runs the effect above, which starts at the first page.
