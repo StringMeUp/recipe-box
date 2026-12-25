@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 8.2 (n8n workflow "Embed recipes"). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes and open a recipe page. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit; the "Ask" feature built on them comes in steps 8.3–8.4. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 8.3 (n8n workflow "Ask agent"). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes and open a recipe page. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit. A second n8n workflow, "Ask agent", answers a question with Claude from the recipes it finds by meaning and by words; the app's "Ask" page that calls it comes in step 8.4. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -61,7 +61,7 @@ The full API, with every endpoint and its rules, is in [specs/tech-stack.md](spe
 - **Login:** JWT (PyJWT), Argon2 password hashes (`pwdlib`)
 - **Tests:** pytest, Vitest and React Testing Library; a UI check by Claude Code with Playwright MCP
 - **Automation:** n8n
-- **AI:** embeddings with nomic-embed-text v1.5 through `fastembed` in the backend; Claude in an n8n AI Agent node; an MCP server built with the MCP Python SDK
+- **AI:** embeddings with nomic-embed-text v1.5 through `fastembed` in the backend; Claude (Haiku 5.5) in an n8n AI Agent node; an MCP server built with the MCP Python SDK
 - **Hosting:** Render free plan, created with Terraform
 - **CI/CD:** GitHub Actions: tests on every pull request, deploy and health check on every merge to `main`
 
@@ -238,6 +238,32 @@ curl -i -X POST localhost:5678/webhook/embed-recipes -H 'X-Webhook-Secret: <EMBE
                                             # 202 {"started":true}; a wrong or missing secret: 403
 ```
 
+### Ask agent with n8n
+
+`n8n/ask-agent.json` answers a question from the recipes. Its webhook takes `{"question": "..."}`, checks `X-Webhook-Secret`, gets the question's vector from `POST /api/embeddings`, and hands the question to an **AI Agent** node with Claude Haiku 5.5. The agent has one tool, `search_recipes`: a fixed SQL query (run as `n8n_rag`) that finds recipes by meaning (pgvector, cosine similarity at least 0.55, best 20) and by words (full-text search, any word, best 20), merges both lists with Reciprocal Rank Fusion and returns the top 5. The question and its vector are filled into the query by n8n, so the model can only decide to search, never what SQL runs. Claude answers from those recipes in at most 4 sentences, citing them as `[1]`, `[2]`, …, and a Code node takes `recipe_ids` from the search result, not from Claude's text. The answer is `{"answer": "...", "recipe_ids": [...]}`; the backend uses it from step 8.4.
+
+One-time setup, after "Embed recipes" above (the role and the database credential are the same):
+
+1. **`.env`:** an `ASK_WEBHOOK_SECRET` (see `.env.example`), then `docker compose up -d` so n8n gets it.
+2. **The Claude credential:** with a Claude API key from platform.claude.com (it needs a little prepaid credit; a question costs well under a cent), in n8n *Overview* → *Create* → *Credential* → *Anthropic*, paste the key and name the credential exactly `Anthropic`. The key goes only into n8n, never into `.env` or the repository.
+3. **The workflow:** *Import from File…* → `n8n/ask-agent.json` → *Save* → *Publish*. n8n picks both credentials by name.
+4. **Try it**, with the backend running:
+
+```bash
+curl -X POST localhost:5678/webhook/ask -H 'X-Webhook-Secret: <ASK_WEBHOOK_SECRET from .env>' \
+     -H 'Content-Type: application/json' -d '{"question": "spicy curry with coconut milk"}'
+# 200 {"answer":"The best match is the Jamaican Curry Shrimp … [3]. …","recipe_ids":[…]}
+# a question with no match: an answer saying so and "recipe_ids": []; a wrong or missing secret: 403
+```
+
+**How well the search works.** `backend/scripts/` holds a fixed test set: the 52 imported recipes plus 6 written for it (such as a no-bake cheesecake), and 11 questions with the recipes each should find, one of them off-topic. `python -m scripts.compare_search` (in `backend/`, with the model downloaded) loads them into `recipes_test`, embeds them, asks each question three ways and rolls everything back. It reads the hybrid query from `n8n/ask-agent.json`, so it measures the query the workflow runs. Result in step 8.3, expected recipes in the top 5:
+
+| | keyword only | vector only | hybrid |
+|---|---|---|---|
+| found (of 18), plus the off-topic question left empty | 13 + 1 | 14 + 1 | 14 + 1 |
+
+Hybrid ties vector-only on this small set and beats keywords: "something sweet without an oven" finds the no-bake cheesecake only by meaning, while keyword search gets distracted by "sweet potatoes". Two questions miss in all three ways ("Christmas baking" doesn't find the mince pies, and "eggs in 20 minutes" misses the bread omelette, which has no cooking time). The similarity minimum (0.55) comes from the same run: the off-topic question's best recipe scored 0.52, and every cooking question's best scored above 0.61.
+
 ### Daily import with n8n
 
 The workflow in `n8n/import-recipes.json` fetches 3 random meals from TheMealDB and sends each one to `POST /api/recipes/import`. It reads `BACKEND_URL`, `INGEST_API_KEY` and `IMPORT_WEBHOOK_SECRET` from `.env`, through `docker-compose.yml`, so the file itself holds no address or key. After changing one of them in `.env`, run `docker compose up -d` again.
@@ -301,7 +327,7 @@ cd frontend
 npm test
 ```
 
-Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service, and never download the embedding model: the embedding tests use a fake model, and every test gets a fake n8n client that only counts calls. The role tests run `n8n/rag-role.sql` on `recipes_test` and check what `n8n_rag` may do with `SET ROLE`, so they need no password. The MCP tests call each tool through the MCP SDK's in-memory client, with the server's `httpx` client swapped for the test app, so no server or port is needed. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 with pgvector that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`. The result shows on the pull request as a green tick or a red cross.
+Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service, and never download the embedding model: the embedding tests use a fake model, and every test gets a fake n8n client that only counts calls. The role tests run `n8n/rag-role.sql` on `recipes_test` and check what `n8n_rag` may do with `SET ROLE`, so they need no password. The hybrid search tests run the query from `n8n/ask-agent.json` as `n8n_rag`, with small hand-made vectors whose similarities are known exactly. The MCP tests call each tool through the MCP SDK's in-memory client, with the server's `httpx` client swapped for the test app, so no server or port is needed. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 with pgvector that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`. The result shows on the pull request as a green tick or a red cross.
 
 ## UI check
 

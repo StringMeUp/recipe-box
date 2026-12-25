@@ -110,7 +110,7 @@ Done when "Ask" answers with sources, through hybrid search (pgvector and full-t
 - After a create, update or import, the backend clears the embedding and calls the webhook in the background
 - Tests with a fake n8n client: the embedding is cleared, the webhook is called, and a failing n8n still saves the recipe. By hand: a run embeds every recipe
 
-### 8.3 n8n workflow "Ask agent" (Thu 31 Dec)
+### 8.3 n8n workflow "Ask agent" (Thu 31 Dec) ✅
 - `n8n/ask-agent.json`: webhook with a secret, the question embedded, an AI Agent node with Claude and one tool that runs the hybrid query (vector plus keywords, Reciprocal Rank Fusion, top 5)
 - It returns the answer and the recipe ids from the search result
 - About 10 test questions with expected recipes, and a comparison of keyword-only, vector-only and hybrid search
