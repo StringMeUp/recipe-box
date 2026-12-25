@@ -9,12 +9,14 @@ Don't add, swap or remove tools without changing this file first, with the user'
 - **Database:** PostgreSQL 17 with the `pgvector` extension (from step 8.1: the `pgvector/pgvector` image for Postgres 17, locally and in CI, with a pinned tag), schema owned by Alembic
 - **Frontend:** React 19 with Vite, JavaScript, Tailwind CSS 4, React Router, and the self-hosted font Plus Jakarta Sans (`@fontsource-variable/plus-jakarta-sans`, step 10.1). Icons are inline SVG, with no icon library.
 - **Tests:** pytest with `TestClient`; Vitest and React Testing Library
-- **Automation:** n8n 2.49.9, in Docker on the Mac, and on Render from step 9.2. It runs the daily import (5.1), the "Embed recipes" workflow (8.2) and the "Ask agent" workflow (8.3).
+- **Automation:** n8n 2.49.9, in Docker on the Mac, and on n8n Cloud (not Render) from step 9.3. It runs the daily import (5.1), the "Embed recipes" workflow (8.2) and the "Ask agent" workflow (8.3).
 - **Embeddings:** `fastembed` in the backend with `nomic-ai/nomic-embed-text-v1.5-Q`: nomic-embed-text v1.5, open source (Apache 2.0), 768 dimensions, quantized, about 130 MB. The model is downloaded at build time, never at request time (step 8.1). No Ollama, and no `pgvector` Python package: the backend never reads vectors, and the migration uses plain SQL.
 - **AI answers:** Claude, called by n8n's AI Agent node through its Anthropic Chat Model node, with the key stored as an n8n credential (step 8.3). The model is picked in that node (`claude-haiku-5-5`, chosen in 8.3: a few sentences from 5 given recipes need no larger model, and it's faster and about 40 times cheaper than Opus). The backend has no Claude key and no `anthropic` SDK.
-- **AI access:** MCP Python SDK (`mcp`) and `httpx`, a local stdio server (step 7.1)
+- **AI access:** MCP Python SDK (`mcp`) and `httpx`: a local stdio server (step 7.1), and the same tools over streamable HTTP, served by the live API (step 9.5)
+- **Notes:** an Obsidian MCP server, a tool for Claude Code only, so the agent can read and write notes in an Obsidian vault; the server and the vault are picked in step 10.3
+- **Not used:** OpenRouter (the course's examples use it). Our answers come from Claude through an n8n credential, and the embeddings from the backend's own model, so no other AI gateway is needed.
 - **UI check:** Playwright MCP (`@playwright/mcp` 0.0.88, run with `npx`), a local tool for Claude Code only, used by the `/ui-check` skill (step 6.2)
-- **Deployment:** Render free plan, managed by Terraform
+- **Deployment:** Render free plan for Postgres, the API and the static site, managed by Terraform; n8n on n8n Cloud (14-day trial, which covers the submission on Sun 10 January; the user pays for a month before the exam if needed)
 - **CI/CD:** GitHub Actions: tests on every pull request, deploy and health check on every merge to `main`
 
 ## Structure
@@ -28,7 +30,7 @@ n8n/   infra/   specs/   .github/workflows/
 ```
 
 - Routers stay thin and rules live in `services/`.
-- `backend/app/mcp_server.py` is as thin as a router. It calls the API with `httpx`, logging in with `MCP_EMAIL` and `MCP_PASSWORD`, at `API_URL` (default `http://localhost:8000`). It runs on the Mac with `python -m app.mcp_server` and isn't deployed.
+- `backend/app/mcp_server.py` is as thin as a router. It calls the API with `httpx`, logging in with `MCP_EMAIL` and `MCP_PASSWORD`, at `API_URL` (default `http://localhost:8000`). It runs on the Mac with `python -m app.mcp_server`. From step 9.5 the API also serves the same three tools over streamable HTTP at a path such as `/mcp`, so an assistant can use the live app without cloning the repository; how the remote server knows the user is decided in 9.5. No separate Render service.
 - `services/api.js` is the only frontend file that calls `fetch`. It reads `VITE_API_URL` (default `http://localhost:8000`, without `/api`) and sends the login token.
 - The backend reads `../.env` if it exists, ignores variables it doesn't know, and lets real environment variables win.
 - `DATABASE_URL` may start with `postgres://` or `postgresql://` (Render does this). Config rewrites both to `postgresql+psycopg://`.
@@ -147,29 +149,28 @@ Three workflows, each exported to `n8n/`.
 
 ### For all workflows
 
-- The workflows read addresses and webhook secrets from environment variables, and the Claude key and the database login from n8n credentials (`Anthropic` and `Recipe Box DB (n8n_rag)`), created by hand in n8n. The exported files contain no secrets. Anyone who can edit workflows can read those variables, so n8n has one user.
-- n8n 2.x blocks `$env` in nodes by default, so its container sets `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` and gets `BACKEND_URL`, `INGEST_API_KEY`, `IMPORT_WEBHOOK_SECRET`, `EMBED_WEBHOOK_SECRET` and `ASK_WEBHOOK_SECRET` from `.env`.
-- Locally, the database credential points at the Compose service `postgres`, port 5432, database `recipes`.
+- The Claude key and the database login are n8n credentials (`Anthropic` and `Recipe Box DB (n8n_rag)`), created by hand in n8n. The exported files contain no secrets.
+- **Locally**, the workflows read addresses and webhook secrets from environment variables. n8n 2.x blocks `$env` in nodes by default, so its container sets `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` and gets `BACKEND_URL`, `INGEST_API_KEY`, `IMPORT_WEBHOOK_SECRET`, `EMBED_WEBHOOK_SECRET` and `ASK_WEBHOOK_SECRET` from `.env`. Anyone who can edit workflows can read those variables, so n8n has one user. The database credential points at the Compose service `postgres`, port 5432, database `recipes`.
 
-### On Render (step 9.2)
+### On n8n Cloud (step 9.3)
 
-- It runs the same image version as a free web service and stores its data in the project's Postgres, in the schema `n8n`, because free services have no disk.
-- Terraform sets a fixed `N8N_ENCRYPTION_KEY`. Without it, a restart loses the saved credentials.
-- `NODE_OPTIONS=--max-old-space-size=320`, so n8n fits in the free plan's 512 MB.
-- A sleeping n8n doesn't run its schedule. A GitHub Actions schedule therefore calls the import webhook once a day, after waking n8n and the API, and retries on `404` while n8n registers the webhook after a start.
-- Create the owner account right after the first start. Until then, anyone who opens the address can claim it.
-- From Phase 8 on, the live "Ask" needs n8n online. A sleeping n8n takes about a minute to wake, longer than the 30-second timeout, so the first question after a quiet spell gets the keyword fallback and wakes n8n for the next one.
-- **Getting the workflows there**, after the owner account exists:
+- n8n Cloud doesn't let nodes read `$env`, so 9.3 changes the three workflows, and the exported files in `n8n/` follow:
+  - The backend's live address is written into each workflow. It isn't secret.
+  - The ingest key and the three webhook secrets move into n8n credentials (Header Auth): the webhooks check their secret with the Webhook node's own header authentication, and the HTTP nodes send `X-API-Key` from a credential. 9.3 keeps the local setup working the same way.
+- n8n Cloud doesn't sleep, so the daily import runs on n8n's own schedule. No GitHub Actions schedule is needed. The free Render API does sleep: n8n's first call of a run wakes it, and 9.3 checks that the workflows wait or retry long enough.
+- From Phase 8 on, the live "Ask" needs n8n and the API awake. The API's 30-second timeout and its keyword fallback stay as they are.
+- **Getting the workflows there:**
   1. Run `n8n/rag-role.sql` with `psql` against the Render database's external URL, then `\password n8n_rag`, which asks for the password.
-  2. In the live n8n, create the two credentials by hand: `Anthropic` with the Claude key, and `Recipe Box DB (n8n_rag)` with the database's internal host name, database name, `n8n_rag` and its password. Neither goes to Terraform, GitHub or a file.
-  3. Import `import-recipes.json`, `embed-recipes.json` and `ask-agent.json` with *Import from File…*, pick the two credentials in their nodes, and publish all three.
-- Terraform gives n8n `BACKEND_URL`, `INGEST_API_KEY` and the three webhook secrets, and gives the API `N8N_URL` and the same `EMBED_WEBHOOK_SECRET` and `ASK_WEBHOOK_SECRET`.
-- If the free plan turns out to be too small, n8n runs on the Mac against the live API for the import, and the README says so. The live backend can't reach a Mac, so its `N8N_URL` stays empty and the live "Ask" shows keyword results without an answer. The full "Ask" is shown locally.
+  2. In n8n Cloud, create the credentials by hand: `Anthropic` with the Claude key; `Recipe Box DB (n8n_rag)` with the database's **external** host name (n8n Cloud is outside Render), database name, `n8n_rag`, its password and SSL on; and the Header Auth credentials for the ingest key and the webhook secrets. None of them goes to Terraform, GitHub or a file.
+  3. Import `import-recipes.json`, `embed-recipes.json` and `ask-agent.json`, pick the credentials in their nodes, and publish all three.
+- Terraform gives the API `N8N_URL` (the n8n Cloud address) and the same `EMBED_WEBHOOK_SECRET` and `ASK_WEBHOOK_SECRET` that are typed into n8n's credentials.
+- `n8n-mcp` in `.mcp.json` points at the cloud instance's MCP address instead of `localhost:5678`.
+- If the trial ends before grading is over, the user pays for a month. If n8n Cloud can't be used at all, the live `N8N_URL` stays empty, the live "Ask" shows keyword results without an answer, and the full "Ask" is shown locally.
 
 ## Deployment
 
-- Terraform creates Postgres, the API and the static site on Render, and n8n in step 9.2. It runs by hand on the Mac, with local state.
-- Render's Postgres must offer the `vector` extension, and its user must be allowed to create the `n8n_rag` role; 9.1 checks both before the first deploy. The API's build command also downloads the embedding model into the project folder, which Render keeps from build to start.
+- Terraform creates Postgres, the API and the static site on Render (step 9.2). n8n isn't in Terraform: it's on n8n Cloud (see above). Terraform runs by hand on the Mac, with local state.
+- Render's Postgres must offer the `vector` extension, and its user must be allowed to create the `n8n_rag` role; 9.2 checks both before the first deploy. The API's build command also downloads the embedding model into the project folder, which Render keeps from build to start.
 - Render's own auto-deploy is off. On every merge to `main`, GitHub Actions:
   1. runs the tests
   2. calls the Render deploy hooks of the API and the site (stored as GitHub secrets)
@@ -178,8 +179,9 @@ Three workflows, each exported to `n8n/`.
 
   A failed step fails the workflow.
 - The API's start command runs `alembic upgrade head` first.
-- `JWT_SECRET`, `INGEST_API_KEY` and the three webhook secrets are generated by Terraform. The Claude key is never in Terraform: it's typed into n8n's credential form (see above).
-- The first `terraform apply` is on Fri 1 January. A free database expires 30 days after creation, so it lasts past the exam on 20–21 January.
+- `JWT_SECRET`, `INGEST_API_KEY` and the three webhook secrets are generated by Terraform. The live values are never the local ones from `.env.example`. The Claude key is never in Terraform: it's typed into n8n's credential form (see above).
+- **Secrets you set:** the user sets every secret by hand; Claude never sees, asks for or prints one. Each deployment step's spec has a "Secrets you set" table: the secret's name, where it goes (Render, GitHub secrets, an n8n credential or `psql \password`) and how to make or find it. If one is ever pasted into the chat, it's rotated.
+- The first `terraform apply` is in step 9.2. A free database expires 30 days after creation, so it lasts past the exam on 20–21 January.
 - Other free plan limits: a service sleeps after 15 minutes without traffic, all services share 750 hours a month, and a workspace can have one free database.
 
 ## Environment variables
@@ -189,7 +191,7 @@ Three workflows, each exported to `n8n/`.
 - `DATABASE_URL`, `CORS_ORIGINS` (1.3)
 - `JWT_SECRET` (3.1)
 - `INGEST_API_KEY` (5.1)
-- `BACKEND_URL`, `IMPORT_WEBHOOK_SECRET`: read by n8n (5.1)
+- `BACKEND_URL`, `IMPORT_WEBHOOK_SECRET`: read by the local n8n (5.1); on n8n Cloud the address is written into the workflows and the secrets are credentials (9.3)
 - `MCP_EMAIL`, `MCP_PASSWORD`, `API_URL` (7.1)
 - `EMBED_WEBHOOK_SECRET`: read by n8n and the backend (8.2)
 - `N8N_URL` (8.2): where the backend finds n8n; empty means no embed call and the keyword-only "Ask"
