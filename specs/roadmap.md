@@ -1,6 +1,6 @@
 # Roadmap
 
-Ten phases, as set by the course's "Requirements and Grading", split into 25 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
+Ten phases, as set by the course's "Requirements and Grading", split into 27 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
 
 A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. The plan finishes on **Sat 2 January 2027**. Sun 3 January is the reserve day. The course deadline is Sun 10 January.
 
@@ -132,13 +132,27 @@ Done when Terraform creates the hosting, CI tests every pull request and deploys
 - n8n added to `infra/`; a GitHub Actions schedule calls the import webhook once a day
 - The `n8n_rag` role, the two credentials (Claude and the database) and the three workflows set up in the live n8n, as in `tech-stack.md`; "Ask" works on the live site
 
-## Phase 10: Final polish (Sat 2 Jan)
-Done when the README is complete, all checks are green, and there are no known bugs.
+## Phase 10: Final polish (Sat 26 Dec – Sat 2 Jan)
+Done when the app has its new design, recipes show their videos, the README is complete, all checks are green, and there are no known bugs.
 
-### 10.1 README and demo (Sat 2 Jan)
+Re-planned on 25 Dec: the UI got a redesign and a better search, and recipes got videos and source links. 10.1 and 10.2 run before Phase 9, out of order: the first `terraform apply` is fixed on Fri 1 January, the days until then are free, and so the site goes live with the new design. Until 1 January only the local database exists, so no live data needs a backfill: in 10.2 the local recipes are deleted after the migration and imported again.
+
+### 10.1 Redesign and search fixes (Sat 26 Dec) ✅
+- A new look for every page in the style of large recipe sites (big photos, a search box at the top, tag chips, clean cards), with our own colours and name: a header with a logo, the current page marked and a menu on phones; a recipe page with a photo on top, ingredients beside the steps on desktop
+- The search updates as you type after a short pause, has a clear button, and an empty box shows every recipe again
+- "← All recipes" goes back to the list with its filters; placeholder cards while loading; a recipe count; "Clear filters" when nothing matches; example questions on the Ask page
+- Frontend only, no API change; Vitest tests for the search, the back link and the empty state
+
+### 10.2 Recipe videos (Mon 28 Dec)
+- A migration adds `video_url` and `source_url`; the API, the form and the import workflow carry them, as in `tech-stack.md`
+- The recipe page plays the YouTube video in the page and links to the original recipe
+- Locally, after the migration: every recipe deleted (`DELETE FROM recipes`, which also removes their tags, favorites and embeddings; users stay), then the import webhook called about 10 times in a loop (README steps) for about 30 recipes with their links, embedded by "Embed recipes" as usual
+- Tests for a valid and an invalid video link, the import's mapping, and the recipe page with and without a video
+
+### 10.3 README and demo (Sat 2 Jan)
 - The README has the live URL, how to run it locally, how to run the tests, and how to connect the MCP server
 - Phone and desktop check, a demo script and a recorded backup of the demo
 
 ## If time runs short
 
-Every phase earns points, so none is cut. Sun 3 January catches anything that slipped. If n8n doesn't fit the free plan, use the fallback in `tech-stack.md`: run n8n on the Mac against the live API. The live "Ask" then shows keyword results without an answer, and the full "Ask" is shown locally. If a phase slips by more than a day, book a consultation with the professor early.
+Every phase earns points, so none is cut. If 10.1 or 10.2 isn't merged by Thu 31 December, Phase 9 goes first and they follow. Sun 3 January catches anything that slipped. If n8n doesn't fit the free plan, use the fallback in `tech-stack.md`: run n8n on the Mac against the live API. The live "Ask" then shows keyword results without an answer, and the full "Ask" is shown locally. If a phase slips by more than a day, book a consultation with the professor early.

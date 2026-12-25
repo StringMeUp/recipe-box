@@ -5,11 +5,11 @@
 ## Features
 
 - **Accounts:** register, log in and log out. Anyone can read. Writing recipes, favorites and asking need a login.
-- **Recipes:** a card grid, newest first, with image, title, short description, cooking time and tags. A recipe page shows everything, including ingredients and steps.
+- **Recipes:** a card grid, newest first, with image, title, short description, cooking time and tags. A recipe page shows everything, including ingredients and steps, and, when the recipe has them, a cooking video that plays in the page and a link to the original recipe.
 - **My recipes:** a logged-in user creates recipes and edits or deletes their own. The form checks the input and shows clear errors.
-- **Filters:** one tag, a text search in title, description and ingredients, "My recipes", "My favorites", and "Load more".
+- **Filters:** one tag, a text search in title, description and ingredients that updates as you type (an empty box shows every recipe again), "My recipes", "My favorites", and "Load more".
 - **Favorites:** a heart on every recipe saves it to your favorites.
-- **Daily import:** n8n adds 3 random recipes from TheMealDB every day, so the collection grows even before anyone writes one. Imported recipes belong to no one and can't be changed.
+- **Daily import:** n8n adds 3 random recipes from TheMealDB every day, with their YouTube video and original recipe link when TheMealDB has them, so the collection grows even before anyone writes one. Imported recipes belong to no one and can't be changed.
 - **Ask:** a question gets a short answer written from the matching recipes, with links to them. Recipes are found by meaning as well as by words (hybrid search), so "something sweet without an oven" can find a no-bake cheesecake.
 - **MCP server:** an AI assistant such as Claude Code can search recipes, read a recipe and add a recipe.
 
@@ -23,7 +23,7 @@
 
 ## Out of scope
 
-Admin roles, password reset, email, comments, ratings, uploading images (a recipe takes an image URL), meal plans, shopping lists, personal recommendations.
+Admin roles, password reset, email, comments, ratings, uploading images or videos (a recipe takes an image URL and a YouTube link), meal plans, shopping lists, personal recommendations.
 
 ## Success looks like
 

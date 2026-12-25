@@ -1,1 +1,59 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
+/* The app's colours and font. Tailwind makes utilities from them (bg-brand,
+   text-brand-dark, font-sans, …), so changing a value here changes every page,
+   like a MaterialTheme colour scheme in Compose. */
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand: #1f6f50;
+  --color-brand-dark: #175840;
+  --color-brand-light: #e7f2ec;
+  --color-cream: #faf7f2;
+  --color-peach: #fdebd8;
+  --color-peach-dark: #9a4a12;
+}
+
+@layer base {
+  body {
+    @apply bg-cream text-stone-900 antialiased;
+  }
+  /* The search box has its own ✕ button, so the browser's is hidden. */
+  input[type='search']::-webkit-search-cancel-button {
+    appearance: none;
+  }
+}
+
+/* Shared building blocks, so pages don't repeat long class lists. A button is
+   "btn" plus one look ("btn btn-primary"); a tag chip is "chip", plus
+   "chip-active" when it's chosen. They sit in the components layer, so a
+   utility class next to them still wins. */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand text-white shadow-sm hover:bg-brand-dark;
+  }
+  .btn-secondary {
+    @apply border border-stone-300 bg-white text-stone-800 hover:border-stone-400 hover:bg-stone-50;
+  }
+  .btn-danger {
+    @apply bg-red-600 text-white hover:bg-red-700;
+  }
+  .input {
+    @apply w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-stone-900 shadow-sm outline-none transition placeholder:text-stone-400 focus:border-brand focus:ring-2 focus:ring-brand/20;
+  }
+  .card {
+    @apply rounded-2xl bg-white shadow-sm ring-1 ring-stone-200/70;
+  }
+  .chip {
+    @apply rounded-full border border-stone-300 bg-white px-4 py-1.5 text-sm font-medium text-stone-700 transition-colors hover:border-brand hover:text-brand disabled:opacity-40;
+  }
+  .chip-active {
+    @apply border-brand bg-brand text-white hover:text-white;
+  }
+  .link {
+    @apply font-semibold text-brand hover:underline;
+  }
+}

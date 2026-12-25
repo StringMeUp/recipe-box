@@ -9,7 +9,7 @@ function MyRecipes() {
       emptyMessage={
         <>
           You haven't written a recipe yet.{' '}
-          <Link to="/recipes/new" className="text-blue-600 hover:underline">
+          <Link to="/recipes/new" className="link">
             New recipe
           </Link>
         </>

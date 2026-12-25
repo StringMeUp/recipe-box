@@ -19,14 +19,15 @@ function LoginPage() {
   return <p>Login page, back to {location.state?.from}</p>
 }
 
-function renderPage(id) {
+// state is what the card's link carries, such as { from: '/?tag=Dessert' }.
+function renderPage(id, state) {
   renderWithAuth(
     <Routes>
       <Route path="/recipes/:id" element={<RecipePage />} />
       <Route path="/my-recipes" element={<p>My recipes page</p>} />
       <Route path="/login" element={<LoginPage />} />
     </Routes>,
-    { initialEntry: `/recipes/${id}` },
+    { initialEntry: { pathname: `/recipes/${id}`, state } },
   )
 }
 
@@ -90,6 +91,28 @@ describe('RecipePage', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent),
     ).toEqual(['Mix everything.', 'Fry in a pan.'])
+  })
+
+  it('goes back to the list it was opened from, with its filters', async () => {
+    getRecipe.mockResolvedValue(recipe())
+
+    renderPage(7, { from: '/?tag=Dessert&q=cake' })
+
+    expect(await screen.findByRole('link', { name: 'Back to recipes' })).toHaveAttribute(
+      'href',
+      '/?tag=Dessert&q=cake',
+    )
+  })
+
+  it('goes back to all recipes when it was opened directly', async () => {
+    getRecipe.mockResolvedValue(recipe())
+
+    renderPage(7)
+
+    expect(await screen.findByRole('link', { name: 'Back to recipes' })).toHaveAttribute(
+      'href',
+      '/',
+    )
   })
 
   it('says so when the recipe does not exist', async () => {
@@ -165,8 +188,9 @@ describe('RecipePage', () => {
     await vi.waitFor(() => expect(heart).toBeEnabled())
     fireEvent.click(heart)
 
-    expect(await screen.findByRole('button', { name: 'Remove from favorites' })).toHaveTextContent(
-      '♥',
+    expect(await screen.findByRole('button', { name: 'Remove from favorites' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
     )
     expect(setFavorite).toHaveBeenCalledExactlyOnceWith(7, true)
   })

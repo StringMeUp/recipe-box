@@ -19,7 +19,7 @@ function Register() {
       onSubmit={handleSubmit}
     >
       Already have an account?{' '}
-      <Link to="/login" className="text-blue-600 hover:underline">
+      <Link to="/login" className="link">
         Log in
       </Link>
     </AuthForm>
