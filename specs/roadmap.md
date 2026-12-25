@@ -1,8 +1,8 @@
 # Roadmap
 
-Ten phases, as set by the course's "Requirements and Grading", split into 27 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
+Ten phases, as set by the course's "Requirements and Grading", split into 32 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
 
-A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. The plan finishes on **Sat 2 January 2027**. Sun 3 January is the reserve day. The course deadline is Sun 10 January.
+A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. Phases 1–8, 10.1 and 10.2 kept their planned days. The steps left after the re-plan on 25 Dec (9.1–9.5 and 10.3–10.5) have no fixed day: they're done in order, in about three days. The course deadline, Sun 10 January, is the hard limit.
 
 Automation comes before the core frontend, the other way round from the course's list. Until the import exists the database has no recipes, so the list page would have nothing to show and its search, tag filter and "Load more" couldn't be tried by hand. The course's Phase 5 is Phase 6 here, and its Phase 6 is Phase 5.
 
@@ -120,22 +120,33 @@ Done when "Ask" answers with sources, through hybrid search (pgvector and full-t
 - The Ask page: a question box, a loading state, the answer and links to its sources
 - Tests with a fake n8n client, for an answer, no match, a failure and a timeout; Vitest tests for the page
 
-## Phase 9: Deployment and CI/CD (Fri 1 – Sat 2 Jan)
-Done when Terraform creates the hosting, CI tests every pull request and deploys every merge, and the live URL works.
+## Phase 9: Deployment and CI/CD
+Done when Terraform creates the hosting on Render, the workflows run on n8n Cloud, CI tests every pull request and deploys every merge, the MCP server works against the live app, and the live URL works. Re-planned on 25 Dec: Render hosts Postgres, the API and the static site; n8n runs on n8n Cloud instead of Render (see `tech-stack.md`).
 
-### 9.1 First deployment (Fri 1 Jan)
-- `infra/main.tf` for Postgres, the API and the static site; the user runs `terraform apply`; the live page reaches the live API
-- Before the first deploy: Render's Postgres offers `vector` and lets its user create a role; the API's build downloads the embedding model
+### 9.1 Preparation and re-plan ✅
+- gitleaks over the git history and the working tree; rotation steps for anything found
+- `tech-stack.md` and this roadmap rewritten for Render plus n8n Cloud, the remote MCP server and the Obsidian MCP
 
-### 9.2 Deploy from CI and n8n online (Sat 2 Jan)
+### 9.2 First deployment on Render
+- **First:** Render's Postgres offers `vector` and lets its user create a role
+- `infra/main.tf` for Postgres, the API and the static site; the API's build downloads the embedding model; Terraform generates the app's secrets; the user runs `terraform apply`; the live page reaches the live API
+
+### 9.3 Workflows on n8n Cloud
+- The three workflows changed so they don't read `$env`: the backend address written in, the ingest key and webhook secrets in Header Auth credentials; the local setup keeps working
+- The `n8n_rag` role on the Render database; the user creates the credentials in n8n Cloud, imports the workflows and publishes them; the API's `N8N_URL` points there
+- The daily import runs on n8n's schedule; "Ask" answers with sources on the live site; `n8n-mcp` in `.mcp.json` points at the cloud instance
+
+### 9.4 Deploy from CI
 - On a merge to `main`: tests, the Render deploy hooks, a wait until live, then a check of `/api/health`
-- n8n added to `infra/`; a GitHub Actions schedule calls the import webhook once a day
-- The `n8n_rag` role, the two credentials (Claude and the database) and the three workflows set up in the live n8n, as in `tech-stack.md`; "Ask" works on the live site
 
-## Phase 10: Final polish (Sat 26 Dec – Sat 2 Jan)
-Done when the app has its new design, recipes show their videos, the README is complete, all checks are green, and there are no known bugs.
+### 9.5 Remote MCP server
+- The same three tools over streamable HTTP, served by the API (for example at `/mcp`), so an assistant can use the live app without cloning the repository
+- Tests through an MCP client over HTTP; README steps for adding it to Claude Code; a check from Claude Code against the live API
 
-Re-planned on 25 Dec: the UI got a redesign and a better search, and recipes got videos and source links. 10.1 and 10.2 run before Phase 9, out of order: the first `terraform apply` is fixed on Fri 1 January, the days until then are free, and so the site goes live with the new design. Until 1 January only the local database exists, so no live data needs a backfill: in 10.2 the local recipes are deleted after the migration and imported again.
+## Phase 10: Final polish
+Done when the app has its new design, recipes show their videos, the Obsidian MCP works, the README tells the professor how to reach every part, all checks are green, and there are no known bugs.
+
+Re-planned on 25 Dec: the UI got a redesign and a better search, and recipes got videos and source links. 10.1 and 10.2 ran before Phase 9, out of order, so the site goes live with the new design. Until the first `terraform apply` only the local database exists, so no live data needs a backfill: in 10.2 the local recipes are deleted after the migration and imported again. A second re-plan on 25 Dec added 10.3–10.5.
 
 ### 10.1 Redesign and search fixes (Sat 26 Dec) ✅
 - A new look for every page in the style of large recipe sites (big photos, a search box at the top, tag chips, clean cards), with our own colours and name: a header with a logo, the current page marked and a menu on phones; a recipe page with a photo on top, ingredients beside the steps on desktop
@@ -149,10 +160,17 @@ Re-planned on 25 Dec: the UI got a redesign and a better search, and recipes got
 - Locally, after the migration: every recipe deleted (`DELETE FROM recipes`, which also removes their tags, favorites and embeddings; users stay), then the import webhook called in a loop (README steps) until there are at least 50 recipes with their links, so the list has five screens of 12 to scroll through, embedded by "Embed recipes" as usual
 - Tests for a valid and an invalid video link, the import's mapping, and the recipe page with and without a video
 
-### 10.3 README and demo (Sat 2 Jan)
-- The README has the live URL, how to run it locally, how to run the tests, and how to connect the MCP server
+### 10.3 Obsidian MCP
+- An Obsidian MCP server added for Claude Code; the server, the vault and what Claude writes there are decided in the spec
+- README steps and a check that Claude Code reads and writes a note
+
+### 10.4 README, docs and demo
+- The README tells the professor how to reach the live frontend, the API and its docs, the database, n8n Cloud and the remote MCP server, how to run it locally and how to run the tests
 - Phone and desktop check, a demo script and a recorded backup of the demo
+
+### 10.5 Final requirements check
+- Every item in the course's "Requirements and Grading", phase by phase, checked against the live app and the repository; small gaps fixed, anything bigger reported to the user
 
 ## If time runs short
 
-Every phase earns points, so none is cut. If 10.1 or 10.2 isn't merged by Thu 31 December, Phase 9 goes first and they follow. Sun 3 January catches anything that slipped. If n8n doesn't fit the free plan, use the fallback in `tech-stack.md`: run n8n on the Mac against the live API. The live "Ask" then shows keyword results without an answer, and the full "Ask" is shown locally. If a phase slips by more than a day, book a consultation with the professor early.
+Every phase earns points, so none is cut. Deployment (9.2–9.4) comes first, since everything after it needs the live app. If n8n Cloud can't be used, the live `N8N_URL` stays empty: the live "Ask" shows keyword results without an answer, and the full "Ask" is shown locally. If the n8n trial ends before grading is over, the user pays for a month. If a step slips by more than a day, book a consultation with the professor early.
