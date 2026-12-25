@@ -78,4 +78,22 @@ describe('My recipes and My favorites', () => {
     expect(screen.queryByText('Recipe page')).not.toBeInTheDocument()
     expect(screen.getByText('Soup')).toBeInTheDocument()
   })
+
+  it('removing a favorite on My favorites takes it off the list without a reload', async () => {
+    const bread = { ...soup, id: 4, title: 'Bread', is_favorite: true }
+    getRecipes.mockResolvedValue({ items: [{ ...soup, is_favorite: true }, bread], total: 2 })
+    setFavorite.mockResolvedValue({ ...soup, is_favorite: false })
+    renderAt('/favorites')
+
+    expect(await screen.findByText('2 recipes')).toBeInTheDocument()
+    const [soupHeart] = screen.getAllByRole('button', { name: 'Remove from favorites' })
+    await vi.waitFor(() => expect(soupHeart).toBeEnabled())
+    fireEvent.click(soupHeart)
+
+    expect(await screen.findByText('1 recipe')).toBeInTheDocument()
+    expect(screen.queryByText('Soup')).not.toBeInTheDocument()
+    expect(screen.getByText('Bread')).toBeInTheDocument()
+    expect(setFavorite).toHaveBeenCalledExactlyOnceWith(3, false)
+    expect(getRecipes).toHaveBeenCalledOnce()
+  })
 })
