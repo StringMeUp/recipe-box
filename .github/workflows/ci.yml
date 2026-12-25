@@ -21,11 +21,11 @@ jobs:
       run:
         working-directory: backend
 
-    # A throwaway Postgres 17 for this job only. It creates recipes_test directly,
+    # A throwaway Postgres 17 with pgvector (8.1) for this job only. It creates recipes_test directly,
     # because the local init script can't be mounted into a service container.
     services:
       postgres:
-        image: postgres:17
+        image: pgvector/pgvector:0.8.7-pg17-trixie
         env:
           POSTGRES_DB: recipes_test
           POSTGRES_USER: app

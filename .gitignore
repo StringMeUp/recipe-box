@@ -38,3 +38,6 @@ crash.log
 
 # Playwright MCP screenshots and logs (step 6.2)
 .playwright-mcp/
+
+# Embedding model, downloaded by scripts/download_model.py (8.1)
+backend/.models/
