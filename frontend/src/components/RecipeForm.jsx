@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getTags } from '../services/api.js'
+import { youtubeId } from './youtube.js'
 
 const MAX_TAGS = 3
 
@@ -8,6 +9,8 @@ const EMPTY = {
   title: '',
   description: '',
   image_url: '',
+  video_url: '',
+  source_url: '',
   cook_minutes: '',
   servings: '',
   ingredients: '',
@@ -44,6 +47,14 @@ function validate(values) {
   if (imageUrl && !/^https?:\/\/\S+$/i.test(imageUrl)) {
     errors.image_url = 'Image URL must start with http:// or https://.'
   }
+  const videoUrl = values.video_url.trim()
+  if (videoUrl && !youtubeId(videoUrl)) {
+    errors.video_url = 'Use a YouTube video link: youtube.com/watch?v=… or youtu.be/…'
+  }
+  const sourceUrl = values.source_url.trim()
+  if (sourceUrl && !/^https?:\/\/\S+$/i.test(sourceUrl)) {
+    errors.source_url = 'Original recipe URL must start with http:// or https://.'
+  }
   const minutes = wholeNumberError(values.cook_minutes, 1, 1440, 'Cooking time')
   if (minutes) errors.cook_minutes = minutes
   const servings = wholeNumberError(values.servings, 1, 50, 'Servings')
@@ -61,6 +72,8 @@ function toBody(values, tags) {
     title: values.title.trim(),
     description: text('description'),
     image_url: text('image_url'),
+    video_url: text('video_url'),
+    source_url: text('source_url'),
     cook_minutes: number('cook_minutes'),
     servings: number('servings'),
     ingredients: values.ingredients.trim(),
@@ -153,6 +166,8 @@ function RecipeForm({ recipe = null, onSubmit }) {
       <Field {...field('title')} label="Title" />
       <Field {...field('description')} label="Description" hint="optional" multiline rows={2} />
       <Field {...field('image_url')} label="Image URL" hint="optional" type="url" />
+      <Field {...field('video_url')} label="YouTube video" hint="optional" type="url" />
+      <Field {...field('source_url')} label="Original recipe URL" hint="optional" type="url" />
       <div className="flex flex-col gap-4 sm:flex-row">
         <Field
           {...field('cook_minutes')}

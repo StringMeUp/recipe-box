@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import FavoriteButton from '../components/FavoriteButton.jsx'
-import { ArrowLeftIcon, ClockIcon, ServingsIcon } from '../components/Icons.jsx'
+import { ArrowLeftIcon, ClockIcon, ExternalLinkIcon, ServingsIcon } from '../components/Icons.jsx'
 import RecipeImage from '../components/RecipeImage.jsx'
 import TagList from '../components/TagList.jsx'
+import { youtubeId } from '../components/youtube.js'
 import { deleteRecipe, getRecipe } from '../services/api.js'
 
 // Ingredients and steps are stored as text with one item per line.
@@ -12,6 +13,22 @@ function lines(text) {
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
+}
+
+// The recipe's YouTube video, played in the page. youtube-nocookie.com sets no
+// cookie until the video is played; YouTube refuses embeds that send no referrer.
+function RecipeVideo({ id, title }) {
+  return (
+    <iframe
+      src={`https://www.youtube-nocookie.com/embed/${id}`}
+      title={`Video: ${title}`}
+      loading="lazy"
+      referrerPolicy="strict-origin-when-cross-origin"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      allowFullScreen
+      className="aspect-video w-full rounded-3xl bg-stone-900 shadow-lg"
+    />
+  )
 }
 
 // Edit and Delete for your own recipe. Delete asks once more in place, without a popup.
@@ -89,6 +106,8 @@ function RecipePage() {
   const loaded = result?.id === id
   const recipe = loaded ? result.recipe : null
   const error = loaded ? result.error : ''
+  // null when the recipe has no video, or a link that isn't a YouTube video.
+  const videoId = recipe?.video_url ? youtubeId(recipe.video_url) : null
 
   useEffect(() => {
     let ignore = false
@@ -118,55 +137,83 @@ function RecipePage() {
       {!loaded && <p className="text-stone-500">Loading…</p>}
       {recipe && (
         <article className="flex flex-col gap-8">
-          {/* Photo and summary side by side on desktop, stacked on a phone. */}
-          <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-10">
-            <RecipeImage recipe={recipe} className="rounded-3xl shadow-sm" />
-            <div className="flex flex-col gap-4">
-              <div className="flex items-start justify-between gap-4">
-                <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-                  {recipe.title}
-                </h1>
-                <FavoriteButton
-                  recipe={recipe}
-                  onChange={(updated) => setResult((current) => ({ ...current, recipe: updated }))}
-                  className="shrink-0 ring-1 ring-stone-200"
-                />
-              </div>
-              {recipe.description && (
-                <p className="text-lg leading-relaxed text-stone-600">{recipe.description}</p>
-              )}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-stone-600">
-                {recipe.cook_minutes && (
-                  <span className="flex items-center gap-1.5">
-                    <ClockIcon className="h-5 w-5 text-brand" />
-                    {recipe.cook_minutes} min
-                  </span>
-                )}
-                {recipe.servings && (
-                  <span className="flex items-center gap-1.5">
-                    <ServingsIcon className="h-5 w-5 text-brand" />
-                    {recipe.servings} servings
-                  </span>
-                )}
-                <TagList tags={recipe.tags} />
-              </div>
-              {recipe.is_mine && <OwnerActions recipe={recipe} />}
-            </div>
-          </div>
+          <header className="flex flex-col gap-3">
+            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{recipe.title}</h1>
+            {recipe.description && (
+              <p className="max-w-3xl text-lg leading-relaxed text-stone-600">
+                {recipe.description}
+              </p>
+            )}
+          </header>
 
-          {/* Ingredients in a card beside the steps on desktop; it stays in view while scrolling. */}
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-10">
-            <section className="card p-6 lg:sticky lg:top-24">
-              <h2 className="mb-4 text-xl font-bold">Ingredients</h2>
-              <ul className="flex flex-col divide-y divide-stone-100">
-                {lines(recipe.ingredients).map((line, index) => (
-                  <li key={index} className="py-2">
-                    {line}
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <section>
+          {/* The video, when there is one, is the page's main element, right under the title. */}
+          {videoId && <RecipeVideo id={videoId} title={recipe.title} />}
+
+          {/* One bar with everything about the recipe: tags, time, servings, the
+              original page and the heart. */}
+          <section
+            aria-label="About this recipe"
+            className="card flex flex-wrap items-center justify-between gap-4 px-6 py-4"
+          >
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-stone-600">
+              <TagList tags={recipe.tags} />
+              {recipe.cook_minutes && (
+                <span className="flex items-center gap-1.5">
+                  <ClockIcon className="h-5 w-5 text-brand" />
+                  {recipe.cook_minutes} min
+                </span>
+              )}
+              {recipe.servings && (
+                <span className="flex items-center gap-1.5">
+                  <ServingsIcon className="h-5 w-5 text-brand" />
+                  {recipe.servings} servings
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              {recipe.source_url && (
+                // noopener: the opened page can't control this tab; noreferrer: it isn't told where you came from.
+                <a
+                  href={recipe.source_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-secondary gap-1.5"
+                >
+                  View original recipe
+                  <ExternalLinkIcon className="h-4 w-4" />
+                </a>
+              )}
+              <FavoriteButton
+                recipe={recipe}
+                onChange={(updated) => setResult((current) => ({ ...current, recipe: updated }))}
+                className="shrink-0 ring-1 ring-stone-200"
+              />
+            </div>
+            {recipe.is_mine && (
+              <div className="w-full border-t border-stone-100 pt-4">
+                <OwnerActions recipe={recipe} />
+              </div>
+            )}
+          </section>
+
+          {/* Left: the photo, then the ingredients, which stay in view while scrolling
+              (the column is as tall as the steps, so the card has room to stick).
+              Right: the steps. On a phone everything stacks. */}
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-10">
+            <div className="flex flex-col gap-6">
+              <RecipeImage recipe={recipe} className="rounded-3xl shadow-sm" />
+              <section className="card p-6 lg:sticky lg:top-24">
+                <h2 className="mb-4 text-xl font-bold">Ingredients</h2>
+                <ul className="flex flex-col divide-y divide-stone-100">
+                  {lines(recipe.ingredients).map((line, index) => (
+                    <li key={index} className="py-2">
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+            <section className="self-start">
               <h2 className="mb-4 text-xl font-bold">Steps</h2>
               {/* The big numbers are drawn by CSS (a counter in ::before), so they
                   aren't part of the step's text; the <ol> still tells screen

@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 10.1 (redesign and search fixes; run before Phase 9, see the roadmap). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes (the search updates as you type) and open a recipe page, in a redesigned look that also works on a phone. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit. On the "Ask" page, a logged-in user asks a question and gets a short answer from Claude, written by a second n8n workflow from the recipes it finds by meaning and by words, with links to them; when n8n or Claude is unavailable, the page shows the recipes a keyword search finds. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 10.2 (recipe videos; run before Phase 9, see the roadmap). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes (the search updates as you type) and open a recipe page, in a redesigned look that also works on a phone. A recipe page plays the recipe's YouTube video and links to the original recipe when it has them. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit. On the "Ask" page, a logged-in user asks a question and gets a short answer from Claude, written by a second n8n workflow from the recipes it finds by meaning and by words, with links to them; when n8n or Claude is unavailable, the page shows the recipes a keyword search finds. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -24,11 +24,11 @@ Course project for **IT 502 AI-Driven Software Engineering** at International Bu
 ## Features
 
 - **Accounts:** register, log in and log out. Anyone can read recipes. Writing, favorites and "Ask" need a login.
-- **Recipes:** a card grid, newest first, and a page per recipe with ingredients and steps.
+- **Recipes:** a card grid, newest first, and a page per recipe with ingredients and steps, and, when the recipe has them, its YouTube video, played at the top of the page, and a link to the original recipe. Cards with a video have a "▶ Video" badge.
 - **Your own recipes:** create a recipe, edit it and delete it. Only you can change your recipes.
 - **Filters:** by tag, by text (title, description and ingredients), "My recipes", "My favorites", and "Load more".
 - **Favorites:** a heart on every recipe.
-- **Daily import:** an n8n workflow adds 3 random recipes from [TheMealDB](https://www.themealdb.com) every day.
+- **Daily import:** an n8n workflow adds 3 random recipes from [TheMealDB](https://www.themealdb.com) every day, with their video and source link when TheMealDB has them.
 - **Ask:** a short answer from Claude, written only from the matching recipes, with links to them. Recipes are found by meaning as well as by words. When the AI part is down, you still get the recipes a keyword search finds.
 - **MCP server:** an AI assistant such as Claude Code can search recipes, read one and add one.
 
@@ -72,7 +72,7 @@ Why these: the course uses Python, React and PostgreSQL. Render was picked becau
 Five tables:
 
 - **`users`:** email (unique, lower case) and password hash
-- **`recipes`:** title, description, ingredients, steps, cooking time, servings, image URL, and the owner (empty for imported recipes)
+- **`recipes`:** title, description, ingredients, steps, cooking time, servings, image URL, YouTube video and original recipe URL (both optional), and the owner (empty for imported recipes)
 - **`tags`:** a fixed list: Breakfast, Main, Starter, Dessert, Vegetarian
 - **`recipe_tags`:** which recipe has which tags
 - **`favorites`:** which user saved which recipe
@@ -189,6 +189,8 @@ curl localhost:8000/api/tags               # 200 [{"id":1,"name":"Breakfast"}, .
 curl -i -X DELETE localhost:8000/api/recipes/1 -H "Authorization: Bearer $TOKEN"   # 204
 ```
 
+A recipe may have a YouTube video and a link to the page it came from, both optional: `"video_url"` takes only `https://www.youtube.com/watch?v=<id>`, the same without `www.`, or `https://youtu.be/<id>` (any other link gives `422`), and `"source_url"` any `http` or `https` address. The recipe page plays the video through `youtube-nocookie.com`, which sets no cookie until you press play. `PUT` replaces the whole recipe, so leaving the links out removes them.
+
 Import a recipe the way n8n does, with the ingest key from `.env` instead of a login. An imported recipe belongs to no one, so nobody can change or delete it. Sending the same `external_id` again changes nothing:
 
 ```bash
@@ -198,6 +200,8 @@ curl -i -X POST localhost:8000/api/recipes/import -H 'X-API-Key: local-ingest-ke
                                             # the same again: 200, the stored recipe with "created": false
                                             # a wrong or missing X-API-Key: 401
 ```
+
+The import also takes `"video_url"` and `"source_url"`. A video link that isn't a YouTube video is saved as `null` instead of refusing the recipe, because n8n can't fix it.
 
 ### Embeddings
 
@@ -282,6 +286,21 @@ curl -X POST localhost:5678/webhook/import-recipes -H 'X-Webhook-Secret: local-w
 ```
 
 The same steps also work from the command line: `docker compose cp n8n/import-recipes.json n8n:/tmp/` and then `docker compose exec n8n n8n import:workflow --input=/tmp/import-recipes.json`.
+
+The workflow maps TheMealDB's `strYoutube` to `video_url` and `strSource` to `source_url`. Before saving, it asks YouTube's oEmbed endpoint whether the video may be played on other websites and drops it if not (some owners turn that off), so the recipe page never shows a video that won't play. After pulling a new version of the file, import it into the workflow again (*Import from File…* replaces the canvas) and publish it.
+
+**Starting over with fresh recipes** (step 10.2, after `alembic upgrade head`): delete every recipe, then import until there are at least 50 (the list shows 12 at a time). Deleting also removes their tags, favorites and vectors; users stay. Each call adds up to 3 meals, and TheMealDB sometimes repeats one, so the loop counts recipes rather than calls (at most 30 calls):
+
+```bash
+docker compose exec postgres psql -U app -d recipes -c 'DELETE FROM recipes;'
+for i in $(seq 30); do
+  total=$(curl -s 'localhost:8000/api/recipes?limit=1' | python3 -c 'import json,sys; print(json.load(sys.stdin)["total"])')
+  [ "$total" -ge 50 ] && break
+  curl -s -X POST localhost:5678/webhook/import-recipes -H 'X-Webhook-Secret: local-webhook-secret'; echo
+done
+```
+
+"Embed recipes" (above) gives the new recipes their vectors: the backend pokes it after each import, and its hourly run catches anything missed.
 
 ### Frontend
 

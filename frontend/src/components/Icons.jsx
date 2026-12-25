@@ -102,3 +102,21 @@ export function PlateIcon(props) {
     </Svg>
   )
 }
+
+export function ExternalLinkIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M14 4h6v6" />
+      <path d="M20 4 11 13" />
+      <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+    </Svg>
+  )
+}
+
+export function PlayIcon(props) {
+  return (
+    <Svg fill="currentColor" stroke="none" {...props}>
+      <path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z" />
+    </Svg>
+  )
+}

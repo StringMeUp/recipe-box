@@ -123,6 +123,7 @@ Three workflows, each exported to `n8n/`.
 - It calls `https://www.themealdb.com/api/json/v1/1/random.php` 3 times, turns each meal into the import body, and sends it to `POST /api/recipes/import` with the ingest key.
   - Ingredients: one line per filled `strMeasure` + `strIngredient` pair.
   - `strYoutube` → `video_url` and `strSource` → `source_url` (step 10.2); an empty value becomes null.
+  - Then it asks YouTube's oEmbed endpoint (`https://www.youtube.com/oembed?format=json&url=<video>`) about each video and keeps it only on a `200`. YouTube answers `401` when the owner doesn't let other websites play the video and `404` when it's gone; those, and no answer at all, become null. The recipe is imported either way. A user's own link isn't checked.
   - Tags from `strCategory`: Breakfast → Breakfast; Dessert → Dessert; Starter and Side → Starter; Vegetarian and Vegan → Vegetarian; everything else → Main.
 - Key `1` is TheMealDB's test key, which it allows "for educational use". There are no stated rate limits.
 

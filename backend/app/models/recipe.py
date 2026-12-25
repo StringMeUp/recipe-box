@@ -96,6 +96,9 @@ class Recipe(Base):
     cook_minutes: Mapped[int | None]
     servings: Mapped[int | None]
     image_url: Mapped[str | None] = mapped_column(Text)
+    # A YouTube video and the page the recipe came from (10.2).
+    video_url: Mapped[str | None] = mapped_column(Text)
+    source_url: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

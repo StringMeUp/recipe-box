@@ -220,6 +220,22 @@ describe('Home', () => {
     expect(screen.getByLabelText('Search recipes')).toHaveValue('')
   })
 
+  it('marks only the cards whose recipe has a YouTube video', async () => {
+    getRecipes.mockResolvedValue({
+      items: [
+        recipe(1, { title: 'Sushi', video_url: 'https://www.youtube.com/watch?v=ub68OxEypaY' }),
+        recipe(2, { title: 'Soup' }),
+      ],
+      total: 2,
+    })
+
+    renderHome()
+
+    const withVideo = (await screen.findByText('Sushi')).closest('a')
+    expect(within(withVideo).getByText('Video')).toBeInTheDocument()
+    expect(within(screen.getByText('Soup').closest('a')).queryByText('Video')).not.toBeInTheDocument()
+  })
+
   it('shows placeholder cards while loading, then the count', async () => {
     let answer
     getRecipes.mockReturnValue(new Promise((resolve) => (answer = resolve)))

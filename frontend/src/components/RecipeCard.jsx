@@ -1,8 +1,9 @@
 import { Link, useLocation } from 'react-router-dom'
 import FavoriteButton from './FavoriteButton.jsx'
-import { ClockIcon } from './Icons.jsx'
+import { ClockIcon, PlayIcon } from './Icons.jsx'
 import RecipeImage from './RecipeImage.jsx'
 import TagList from './TagList.jsx'
+import { youtubeId } from './youtube.js'
 
 // One card in the grid. The card is a link to the recipe page; the heart is a
 // button laid over the image next to the link, not inside it, so a click on
@@ -20,10 +21,19 @@ function RecipeCard({ recipe, onFavoriteChange }) {
         state={{ from: location.pathname + location.search }}
         className="card flex w-full flex-col overflow-hidden transition-shadow hover:shadow-lg"
       >
-        <RecipeImage
-          recipe={recipe}
-          imgClassName="transition-transform duration-300 group-hover:scale-105"
-        />
+        <div className="relative">
+          <RecipeImage
+            recipe={recipe}
+            imgClassName="transition-transform duration-300 group-hover:scale-105"
+          />
+          {/* The same check as the recipe page, so the badge only shows when the page plays a video. */}
+          {recipe.video_url && youtubeId(recipe.video_url) && (
+            <span className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-stone-900/80 px-2.5 py-1 text-xs font-semibold text-white">
+              <PlayIcon className="h-3.5 w-3.5" />
+              Video
+            </span>
+          )}
+        </div>
         <div className="flex flex-1 flex-col gap-2 p-4">
           <h2 className="leading-snug font-bold">{recipe.title}</h2>
           {recipe.description && (

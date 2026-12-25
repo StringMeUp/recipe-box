@@ -1,9 +1,29 @@
+import re
 from datetime import datetime
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 MAX_TAGS = 3
+
+# The two YouTube video links we accept; group 1 is the video's 11-character id.
+_YOUTUBE_LINKS = [
+    re.compile(r"https://(?:www\.)?youtube\.com/watch\?v=([A-Za-z0-9_-]{11})"),
+    re.compile(r"https://youtu\.be/([A-Za-z0-9_-]{11})"),
+]
+
+
+def youtube_id(url: str) -> str | None:
+    """The video id of a YouTube video link, or None for any other address.
+
+    fullmatch: the whole address must fit, so "https://evil.com/?https://youtu.be/..."
+    or a link with extra parts is not a video link.
+    """
+    for pattern in _YOUTUBE_LINKS:
+        match = pattern.fullmatch(url)
+        if match:
+            return match.group(1)
+    return None
 
 
 class _RecipeFields(BaseModel):
@@ -21,9 +41,11 @@ class _RecipeFields(BaseModel):
     ingredients: str = Field(min_length=1)  # one per line
     steps: str = Field(min_length=1)  # one per line
     image_url: str | None = None
+    video_url: str | None = None  # a YouTube video; checked in RecipeIn and ImportIn
+    source_url: str | None = None  # the page the recipe came from
     tags: list[str] = []  # names; whether they exist is checked in the service
 
-    @field_validator("image_url")
+    @field_validator("image_url", "source_url")
     @classmethod
     def http_url(cls, value: str | None) -> str | None:
         value = value or None  # a blank address means none
@@ -55,11 +77,28 @@ class RecipeIn(_RecipeFields):
     def blank_to_none(cls, value: str | None) -> str | None:
         return value or None
 
+    @field_validator("video_url")
+    @classmethod
+    def youtube_video(cls, value: str | None) -> str | None:
+        # A user can fix a wrong link, so it's refused with 422.
+        value = value or None
+        if value is not None and youtube_id(value) is None:
+            raise ValueError("must be a YouTube video link (youtube.com/watch?v=… or youtu.be/…)")
+        return value
+
 
 class ImportIn(_RecipeFields):
     """The body of POST /api/recipes/import, sent by n8n."""
 
     external_id: str = Field(min_length=1, max_length=50)  # TheMealDB's idMeal
+
+    @field_validator("video_url")
+    @classmethod
+    def youtube_video_or_none(cls, value: str | None) -> str | None:
+        # n8n can't fix a strange link from TheMealDB, so the recipe is saved without it.
+        if value and youtube_id(value) is not None:
+            return value
+        return None
 
 
 class FavoriteIn(BaseModel):
@@ -77,6 +116,8 @@ class RecipeOut(BaseModel):
     cook_minutes: int | None
     servings: int | None
     image_url: str | None
+    video_url: str | None
+    source_url: str | None
     tags: list[str]
     owner_id: int | None
     is_mine: bool

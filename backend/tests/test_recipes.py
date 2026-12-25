@@ -374,3 +374,69 @@ def test_delete_of_a_missing_recipe_gives_404(client, ana):
 
 def test_an_id_too_large_for_postgres_gives_422_not_500(client):
     assert client.get("/api/recipes/99999999999").status_code == 422
+
+
+# --- video and source links (10.2) ---
+
+VIDEO = "https://www.youtube.com/watch?v=4aZr5hZXP_s"
+SOURCE = "https://example.com/pancakes"
+
+
+@pytest.mark.parametrize(
+    "video_url",
+    [
+        "https://www.youtube.com/watch?v=4aZr5hZXP_s",
+        "https://youtube.com/watch?v=4aZr5hZXP_s",
+        "https://youtu.be/a-b_C1234xY",
+    ],
+)
+def test_create_saves_a_youtube_video_and_a_source_link(client, db, ana, video_url):
+    body = create(client, ana, video_url=video_url, source_url=SOURCE)
+
+    assert body["video_url"] == video_url
+    assert body["source_url"] == SOURCE
+    stored = db.get(Recipe, body["id"])
+    assert (stored.video_url, stored.source_url) == (video_url, SOURCE)
+
+
+def test_create_without_links_saves_them_as_null(client, ana):
+    body = create(client, ana, video_url="  ", source_url="")
+
+    assert body["video_url"] is None
+    assert body["source_url"] is None
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"video_url": "https://vimeo.com/76979871"},
+        {"video_url": "https://youtube.com.evil.example/watch?v=4aZr5hZXP_s"},  # another host
+        {"video_url": "http://www.youtube.com/watch?v=4aZr5hZXP_s"},  # not https
+        {"video_url": "https://www.youtube.com/watch?v=4aZr5hZXP_"},  # 10 characters
+        {"video_url": "https://www.youtube.com/watch?v=4aZr5hZXP_s1"},  # 12 characters
+        {"video_url": "https://www.youtube.com/playlist?list=PL4aZr5hZXP_s"},
+        {"video_url": "https://evil.example/?https://youtu.be/4aZr5hZXP_s"},
+        {"source_url": "javascript:alert(1)"},
+        {"source_url": "example.com/pancakes"},
+    ],
+)
+def test_create_with_a_bad_link_gives_422_and_saves_nothing(client, db, ana, changes):
+    response = client.post("/api/recipes", json=recipe_body(**changes), headers=ana)
+
+    assert response.status_code == 422
+    assert db.scalars(select(Recipe)).first() is None
+
+
+def test_update_sets_and_clears_both_links(client, db, ana):
+    recipe_id = create(client, ana)["id"]
+
+    url = f"/api/recipes/{recipe_id}"
+    response = client.put(url, json=recipe_body(video_url=VIDEO, source_url=SOURCE), headers=ana)
+    assert (response.json()["video_url"], response.json()["source_url"]) == (VIDEO, SOURCE)
+
+    # PUT replaces the whole recipe: a body without the links removes them.
+    response = client.put(url, json=recipe_body(), headers=ana)
+    assert response.status_code == 200
+    assert (response.json()["video_url"], response.json()["source_url"]) == (None, None)
+    db.expire_all()
+    assert db.get(Recipe, recipe_id).video_url is None
