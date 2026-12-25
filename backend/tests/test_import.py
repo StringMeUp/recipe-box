@@ -97,6 +97,7 @@ def test_an_unknown_tag_gives_422_and_saves_nothing(client, db):
         {"ingredients": "  "},
         {"steps": ""},
         {"image_url": "ftp://example.com/a.jpg"},
+        {"source_url": "ftp://example.com/recipe"},
         {"tags": ["Main", "Dessert", "Starter", "Breakfast"]},
     ],
 )
@@ -124,3 +125,29 @@ def test_a_login_token_is_not_the_ingest_key(client, db):
     response = client.post(URL, json=import_body(), headers=login_as(client))
 
     assert response.status_code == 401
+
+
+def test_the_video_and_source_links_are_saved(client, db):
+    video = "https://www.youtube.com/watch?v=4aZr5hZXP_s"
+    source = "https://www.allrecipes.com/recipe/teriyaki-chicken-casserole"
+    response = client.post(
+        URL, json=import_body(video_url=video, source_url=source), headers=key_header()
+    )
+
+    assert response.status_code == 201
+    assert (response.json()["video_url"], response.json()["source_url"]) == (video, source)
+    stored = db.get(Recipe, response.json()["id"])
+    assert (stored.video_url, stored.source_url) == (video, source)
+
+
+@pytest.mark.parametrize(
+    "video_url", ["https://vimeo.com/76979871", "not a link", "https://youtu.be/short"]
+)
+def test_a_strange_video_link_is_saved_as_null_and_the_recipe_still_saved(
+    client, db, video_url
+):
+    response = client.post(URL, json=import_body(video_url=video_url), headers=key_header())
+
+    assert response.status_code == 201
+    assert response.json()["video_url"] is None
+    assert db.get(Recipe, response.json()["id"]).video_url is None

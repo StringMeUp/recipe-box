@@ -143,10 +143,10 @@ Re-planned on 25 Dec: the UI got a redesign and a better search, and recipes got
 - "← All recipes" goes back to the list with its filters; placeholder cards while loading; a recipe count; "Clear filters" when nothing matches; example questions on the Ask page
 - Frontend only, no API change; Vitest tests for the search, the back link and the empty state
 
-### 10.2 Recipe videos (Mon 28 Dec)
+### 10.2 Recipe videos (Mon 28 Dec) ✅
 - A migration adds `video_url` and `source_url`; the API, the form and the import workflow carry them, as in `tech-stack.md`
-- The recipe page plays the YouTube video in the page and links to the original recipe
-- Locally, after the migration: every recipe deleted (`DELETE FROM recipes`, which also removes their tags, favorites and embeddings; users stay), then the import webhook called about 10 times in a loop (README steps) for about 30 recipes with their links, embedded by "Embed recipes" as usual
+- The recipe page plays the YouTube video in the page, right under the title, and links to the original recipe; cards with a video have a badge
+- Locally, after the migration: every recipe deleted (`DELETE FROM recipes`, which also removes their tags, favorites and embeddings; users stay), then the import webhook called in a loop (README steps) until there are at least 50 recipes with their links, so the list has five screens of 12 to scroll through, embedded by "Embed recipes" as usual
 - Tests for a valid and an invalid video link, the import's mapping, and the recipe page with and without a video
 
 ### 10.3 README and demo (Sat 2 Jan)

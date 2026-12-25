@@ -41,6 +41,8 @@ function recipe(extra = {}) {
     cook_minutes: null,
     servings: null,
     image_url: null,
+    video_url: null,
+    source_url: null,
     tags: [],
     is_mine: false,
     is_favorite: false,
@@ -204,5 +206,52 @@ describe('RecipePage', () => {
 
     expect(screen.getByText('Login page, back to /recipes/7')).toBeInTheDocument()
     expect(setFavorite).not.toHaveBeenCalled()
+  })
+
+  it('puts the video right under the title, above the photo, and links to the original', async () => {
+    getRecipe.mockResolvedValue(
+      recipe({
+        image_url: 'https://example.com/sushi.jpg',
+        video_url: 'https://www.youtube.com/watch?v=4aZr5hZXP_s',
+        source_url: 'https://example.com/pancakes',
+      }),
+    )
+    renderPage(7)
+
+    const video = await screen.findByTitle('Video: Pancakes')
+    expect(video).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/4aZr5hZXP_s')
+    // Page order: title, then video, then photo.
+    const title = screen.getByRole('heading', { name: 'Pancakes', level: 1 })
+    const photo = screen.getByRole('img', { name: 'Pancakes' })
+    expect(title.compareDocumentPosition(video) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(video.compareDocumentPosition(photo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // The link and the heart are in the recipe's info card.
+    const about = screen.getByRole('region', { name: 'About this recipe' })
+    const link = within(about).getByRole('link', { name: 'View original recipe' })
+    expect(link).toHaveAttribute('href', 'https://example.com/pancakes')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(within(about).getByRole('button', { name: 'Add to favorites' })).toBeInTheDocument()
+  })
+
+  it('shows no video and no source link when the recipe has none', async () => {
+    getRecipe.mockResolvedValue(recipe())
+    renderPage(7)
+
+    await screen.findByRole('heading', { name: 'Pancakes' })
+    expect(document.querySelector('iframe')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'View original recipe' })).not.toBeInTheDocument()
+  })
+
+  it('shows no player without a video, and the photo once, below the recipe\'s bar', async () => {
+    getRecipe.mockResolvedValue(recipe({ image_url: 'https://example.com/p.jpg' }))
+    renderPage(7)
+
+    await screen.findByRole('heading', { name: 'Pancakes', level: 1 })
+    expect(document.querySelector('iframe')).toBeNull()
+    const photos = screen.getAllByRole('img', { name: 'Pancakes' })
+    expect(photos).toHaveLength(1)
+    const about = screen.getByRole('region', { name: 'About this recipe' })
+    expect(about.compareDocumentPosition(photos[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

@@ -104,7 +104,37 @@
       "typeVersion": 2,
       "position": [880, 200],
       "parameters": {
-        "jsCode": "// TheMealDB category -> one of our five tags. Everything else is Main.\nconst TAGS = {\n  Breakfast: 'Breakfast',\n  Dessert: 'Dessert',\n  Starter: 'Starter',\n  Side: 'Starter',\n  Vegetarian: 'Vegetarian',\n  Vegan: 'Vegetarian',\n}\n\nfunction lines(text) {\n  return (text || '')\n    .split(/\\r?\\n/)\n    .map((line) => line.trim())\n    .filter((line) => line !== '')\n    .join('\\n')\n}\n\nreturn $input.all().map((item) => {\n  const meal = item.json.meals[0]\n\n  // strIngredient1..20 with strMeasure1..20; one line per filled pair.\n  const ingredients = []\n  for (let i = 1; i <= 20; i++) {\n    const ingredient = (meal[`strIngredient${i}`] || '').trim()\n    const measure = (meal[`strMeasure${i}`] || '').trim()\n    if (ingredient) ingredients.push(`${measure} ${ingredient}`.trim())\n  }\n\n  return {\n    json: {\n      external_id: meal.idMeal,\n      title: meal.strMeal,\n      ingredients: ingredients.join('\\n'),\n      steps: lines(meal.strInstructions),\n      image_url: meal.strMealThumb || null,\n      tags: [TAGS[meal.strCategory] || 'Main'],\n    },\n  }\n})"
+        "jsCode": "// TheMealDB category -> one of our five tags. Everything else is Main.\nconst TAGS = {\n  Breakfast: 'Breakfast',\n  Dessert: 'Dessert',\n  Starter: 'Starter',\n  Side: 'Starter',\n  Vegetarian: 'Vegetarian',\n  Vegan: 'Vegetarian',\n}\n\nfunction lines(text) {\n  return (text || '')\n    .split(/\\r?\\n/)\n    .map((line) => line.trim())\n    .filter((line) => line !== '')\n    .join('\\n')\n}\n\nreturn $input.all().map((item) => {\n  const meal = item.json.meals[0]\n\n  // strIngredient1..20 with strMeasure1..20; one line per filled pair.\n  const ingredients = []\n  for (let i = 1; i <= 20; i++) {\n    const ingredient = (meal[`strIngredient${i}`] || '').trim()\n    const measure = (meal[`strMeasure${i}`] || '').trim()\n    if (ingredient) ingredients.push(`${measure} ${ingredient}`.trim())\n  }\n\n  return {\n    json: {\n      external_id: meal.idMeal,\n      title: meal.strMeal,\n      ingredients: ingredients.join('\\n'),\n      steps: lines(meal.strInstructions),\n      image_url: meal.strMealThumb || null,\n      // An empty or missing link becomes null. The backend saves a video link\n      // that isn't a YouTube video as null too, so the recipe is never lost.\n      video_url: (meal.strYoutube || '').trim() || null,\n      source_url: (meal.strSource || '').trim() || null,\n      tags: [TAGS[meal.strCategory] || 'Main'],\n    },\n  }\n})"
+      }
+    },
+    {
+      "id": "0b6c1f4e-1a01-4c3e-9a11-000000000012",
+      "name": "Check video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, 200],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.youtube.com/oembed",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "format", "value": "json" },
+            { "name": "url", "value": "={{ $json.video_url ?? '' }}" }
+          ]
+        },
+        "options": { "response": { "response": { "fullResponse": true, "neverError": true } } }
+      }
+    },
+    {
+      "id": "0b6c1f4e-1a01-4c3e-9a11-000000000013",
+      "name": "Keep playable video",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1320, 200],
+      "parameters": {
+        "jsCode": "// YouTube's oEmbed answers 200 only for a video that other websites may play.\n// Anything else (401: the owner turned embedding off, 404: the video is gone,\n// or no answer at all) drops the video; the recipe is still imported.\nconst bodies = $('To import body').all()\nreturn $input.all().map((check, i) => {\n  const body = { ...bodies[i].json }\n  if (check.json.statusCode !== 200) body.video_url = null\n  return { json: body }\n})"
       }
     },
     {
@@ -112,7 +142,7 @@
       "name": "Send to backend",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1100, 200],
+      "position": [1540, 200],
       "parameters": {
         "method": "POST",
         "url": "={{ $env.BACKEND_URL }}/api/recipes/import",
@@ -131,7 +161,7 @@
       "name": "Summary",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1320, 200],
+      "position": [1760, 200],
       "parameters": {
         "jsCode": "// The backend answers each recipe with \"created\": true (new) or false (already there).\nconst recipes = $input.all().map((item) => item.json)\nreturn [{\n  json: {\n    imported: recipes.filter((r) => r.created).length,\n    skipped: recipes.filter((r) => !r.created).length,\n    titles: recipes.map((r) => r.title),\n  },\n}]"
       }
@@ -141,7 +171,7 @@
       "name": "Answer summary",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [1540, 200],
+      "position": [1980, 200],
       "parameters": {
         "respondWith": "firstIncomingItem",
         "options": {}
@@ -160,7 +190,9 @@
     },
     "Three meals": { "main": [[{ "node": "Random meal", "type": "main", "index": 0 }]] },
     "Random meal": { "main": [[{ "node": "To import body", "type": "main", "index": 0 }]] },
-    "To import body": { "main": [[{ "node": "Send to backend", "type": "main", "index": 0 }]] },
+    "To import body": { "main": [[{ "node": "Check video", "type": "main", "index": 0 }]] },
+    "Check video": { "main": [[{ "node": "Keep playable video", "type": "main", "index": 0 }]] },
+    "Keep playable video": { "main": [[{ "node": "Send to backend", "type": "main", "index": 0 }]] },
     "Send to backend": { "main": [[{ "node": "Summary", "type": "main", "index": 0 }]] },
     "Summary": { "main": [[{ "node": "Answer summary", "type": "main", "index": 0 }]] }
   },

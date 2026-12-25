@@ -109,6 +109,8 @@ def import_recipe(db: Session, data: ImportIn) -> ImportOut:
             ingredients=data.ingredients,
             steps=data.steps,
             image_url=data.image_url,
+            video_url=data.video_url,
+            source_url=data.source_url,
         )  # owner_id stays null: an imported recipe belongs to no one
         .on_conflict_do_nothing(index_elements=[Recipe.external_id])
         .returning(Recipe.id)
@@ -187,6 +189,8 @@ def _apply(db: Session, recipe: Recipe, data: RecipeIn) -> None:
     recipe.cook_minutes = data.cook_minutes
     recipe.servings = data.servings
     recipe.image_url = data.image_url
+    recipe.video_url = data.video_url
+    recipe.source_url = data.source_url
     recipe.tags = _tags_by_name(db, data.tags)
 
 
@@ -223,6 +227,8 @@ def _to_out(recipe: Recipe, user: User | None, favorite_ids: set[int]) -> Recipe
         cook_minutes=recipe.cook_minutes,
         servings=recipe.servings,
         image_url=recipe.image_url,
+        video_url=recipe.video_url,
+        source_url=recipe.source_url,
         tags=sorted(tag.name for tag in recipe.tags),
         owner_id=recipe.owner_id,
         is_mine=user is not None and recipe.owner_id == user.id,
