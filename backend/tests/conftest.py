@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
 from app.main import app
+from app.services.n8n import get_n8n
 
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 
@@ -59,6 +60,25 @@ def db(migrated_db):
         session.close()
         transaction.rollback()
         connection.close()
+
+
+class FakeN8n:
+    """Stands in for the n8n client: counts the calls instead of calling n8n."""
+
+    def __init__(self):
+        self.embedding_starts = 0
+
+    def start_embedding(self):
+        self.embedding_starts += 1
+
+
+@pytest.fixture(autouse=True)
+def fake_n8n():
+    """Every test gets the fake, so no test can reach a real n8n."""
+    fake = FakeN8n()
+    app.dependency_overrides[get_n8n] = lambda: fake
+    yield fake
+    app.dependency_overrides.pop(get_n8n, None)
 
 
 @pytest.fixture

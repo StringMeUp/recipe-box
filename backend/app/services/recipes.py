@@ -1,6 +1,6 @@
 from datetime import UTC
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
@@ -126,6 +126,10 @@ def update_recipe(db: Session, recipe_id: int, data: RecipeIn, user: User) -> Re
     # Set by hand, because SQLAlchemy only sends an UPDATE (and its onupdate)
     # when a column changed, and a change to the tags alone changes none.
     recipe.updated_at = func.now()
+    # The old vector describes the old text, so it goes in the same transaction.
+    # n8n's "Embed recipes" makes a new one (8.2). Plain SQL, because the model
+    # doesn't map the column.
+    db.execute(text("UPDATE recipes SET embedding = NULL WHERE id = :id"), {"id": recipe.id})
     db.commit()
     return get_recipe(db, recipe.id, user)
 

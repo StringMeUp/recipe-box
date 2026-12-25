@@ -1,0 +1,400 @@
+{
+  "name": "Embed recipes",
+  "nodes": [
+    {
+      "id": "fa22bd9c-94c3-4983-880f-2d8eed045776",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        96
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "embed-recipes",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "c2122cfd-7c1c-45cd-9082-ae726248f4b7"
+    },
+    {
+      "id": "1042bb11-fd62-4a09-b22c-8646ffcf58e2",
+      "name": "Secret matches?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "secret-set",
+              "leftValue": "={{ $env.EMBED_WEBHOOK_SECRET ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "secret-equal",
+              "leftValue": "={{ $json.headers['x-webhook-secret'] ?? '' }}",
+              "rightValue": "={{ $env.EMBED_WEBHOOK_SECRET }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3a608243-a19b-4e72-a3f2-a139eb3cec4a",
+      "name": "Answer 202",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"started\": true } }}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    },
+    {
+      "id": "b5569f7e-54a3-455d-b17b-e7130f7767da",
+      "name": "Recipes without embedding",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        672,
+        384
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT r.id, r.title, r.description, r.ingredients, r.cook_minutes,\n       r.updated_at::text AS version,\n       coalesce(string_agg(t.name, ', ' ORDER BY t.name), '') AS tags\nFROM recipes r\nLEFT JOIN recipe_tags rt ON rt.recipe_id = r.id\nLEFT JOIN tags t ON t.id = rt.tag_id\nWHERE r.embedding IS NULL\nGROUP BY r.id\nORDER BY r.created_at, r.id\nLIMIT 200",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Recipe Box DB (n8n_rag)"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "69bd0b96-a7dc-482d-8d30-fec9306ee405",
+      "name": "Answer 403",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"detail\": \"Wrong or missing X-Webhook-Secret\" } }}",
+        "options": {
+          "responseCode": 403
+        }
+      }
+    },
+    {
+      "id": "22755b01-ab33-45fd-8461-54138a7d1c77",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        384
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "39986499-53f5-4526-a912-ad6ff517ba13",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        448,
+        576
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "c79b2263-0c58-4f73-9464-02cdd44d038f",
+      "name": "Build texts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        320
+      ],
+      "parameters": {
+        "jsCode": "// One text per recipe, as labelled lines. Steps are left out; empty fields too.\nconst recipes = $input.all().map((item) => item.json)\n\nfunction line(label, value) {\n  return value ? `${label}: ${value}` : null\n}\n\nconst texts = recipes.map((r) =>\n  [\n    line('Title', r.title),\n    line('Description', r.description),\n    line('Ingredients', (r.ingredients || '').split('\\n').map((s) => s.trim()).filter(Boolean).join(', ')),\n    line('Tags', r.tags),\n    line('Cooking time', r.cook_minutes ? `${r.cook_minutes} minutes` : null),\n  ]\n    .filter(Boolean)\n    .join('\\n')\n    .slice(0, 8000),\n)\n\n// id and version (updated_at as text) go back into the UPDATE, in the same order.\nreturn [{ json: { recipes: recipes.map((r) => ({ id: r.id, version: r.version })), texts } }]"
+      }
+    },
+    {
+      "id": "3fc06c3c-b105-46a1-aa09-828b66ae2aed",
+      "name": "Get vectors",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BACKEND_URL }}/api/embeddings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.INGEST_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ texts: $json.texts, kind: \"document\" }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "b8c58659-c684-4e48-ad7c-dfb9ef1840ff",
+      "name": "Pair vectors",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        320
+      ],
+      "parameters": {
+        "jsCode": "// The backend answers the vectors in the order of the texts.\nconst batch = $('Build texts').first().json\nconst vectors = $input.first().json.embeddings\nif (vectors.length !== batch.recipes.length) {\n  throw new Error(`Asked for ${batch.recipes.length} vectors, got ${vectors.length}`)\n}\nreturn batch.recipes.map((r, i) => ({ json: { id: r.id, version: r.version, embedding: vectors[i] } }))"
+      }
+    },
+    {
+      "id": "7a3089ff-5e96-456b-9767-422e41b3bbae",
+      "name": "Save embedding",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1792,
+        384
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE recipes SET embedding = $1::vector\nWHERE id = $2 AND updated_at = $3::timestamptz AND embedding IS NULL",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.embedding), $json.id, $json.version] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Recipe Box DB (n8n_rag)"
+        }
+      }
+    },
+    {
+      "id": "70537e9f-b4e3-419e-bdd6-04a7593f86e5",
+      "name": "Batches of 10",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        896,
+        384
+      ],
+      "parameters": {
+        "batchSize": 10,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Secret matches?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Secret matches?": {
+      "main": [
+        [
+          {
+            "node": "Answer 202",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Answer 403",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer 202": {
+      "main": [
+        [
+          {
+            "node": "Recipes without embedding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recipes without embedding": {
+      "main": [
+        [
+          {
+            "node": "Batches of 10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Recipes without embedding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Recipes without embedding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build texts": {
+      "main": [
+        [
+          {
+            "node": "Get vectors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get vectors": {
+      "main": [
+        [
+          {
+            "node": "Pair vectors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pair vectors": {
+      "main": [
+        [
+          {
+            "node": "Save embedding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save embedding": {
+      "main": [
+        [
+          {
+            "node": "Batches of 10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Batches of 10": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Build texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Sarajevo"
+  },
+  "nodeGroups": [
+    {
+      "id": "d13b96c6-463b-4e45-8593-71479d1f3894",
+      "name": "Check the secret",
+      "nodeIds": [
+        "1042bb11-fd62-4a09-b22c-8646ffcf58e2",
+        "3a608243-a19b-4e72-a3f2-a139eb3cec4a",
+        "69bd0b96-a7dc-482d-8d30-fec9306ee405"
+      ],
+      "description": "Webhook only: 403 without the right X-Webhook-Secret; otherwise answer 202 at once and embed."
+    },
+    {
+      "id": "dcce3833-1b3e-407c-8b9a-7c3208d8dde0",
+      "name": "Embed one batch",
+      "nodeIds": [
+        "c79b2263-0c58-4f73-9464-02cdd44d038f",
+        "3fc06c3c-b105-46a1-aa09-828b66ae2aed",
+        "b8c58659-c684-4e48-ad7c-dfb9ef1840ff",
+        "7a3089ff-5e96-456b-9767-422e41b3bbae"
+      ],
+      "description": "Up to 10 recipes: build their texts, get vectors from the backend, save each one if the recipe is unchanged."
+    }
+  ],
+  "pinData": {},
+  "active": false
+}

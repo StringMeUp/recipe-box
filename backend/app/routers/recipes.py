@@ -2,7 +2,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -10,6 +10,7 @@ from app.models import User
 from app.schemas.recipe import FavoriteIn, ImportIn, ImportOut, RecipeIn, RecipeList, RecipeOut
 from app.services import recipes
 from app.services.auth import get_current_user, get_optional_user, require_ingest_key
+from app.services.n8n import N8nClient, get_n8n
 
 router = APIRouter(prefix="/recipes", tags=["recipes"])
 
@@ -70,11 +71,16 @@ def get_recipe(
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=RecipeOut)
 def create_recipe(
     body: RecipeIn,
+    background: BackgroundTasks,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
+    n8n: N8nClient = Depends(get_n8n),
 ) -> RecipeOut:
     with http_errors():
-        return recipes.create_recipe(db, body, user)
+        recipe = recipes.create_recipe(db, body, user)
+    # Runs after the response is sent, so saving never waits for n8n (8.2).
+    background.add_task(n8n.start_embedding)
+    return recipe
 
 
 @router.post(
@@ -84,10 +90,18 @@ def create_recipe(
     responses={200: {"model": ImportOut, "description": "Already imported, unchanged"}},
     dependencies=[Depends(require_ingest_key)],
 )
-def import_recipe(body: ImportIn, response: Response, db: Session = Depends(get_db)) -> ImportOut:
+def import_recipe(
+    body: ImportIn,
+    response: Response,
+    background: BackgroundTasks,
+    db: Session = Depends(get_db),
+    n8n: N8nClient = Depends(get_n8n),
+) -> ImportOut:
     with http_errors():
         result = recipes.import_recipe(db, body)
-    if not result.created:
+    if result.created:
+        background.add_task(n8n.start_embedding)
+    else:
         response.status_code = status.HTTP_200_OK
     return result
 
@@ -96,11 +110,15 @@ def import_recipe(body: ImportIn, response: Response, db: Session = Depends(get_
 def update_recipe(
     recipe_id: RecipeId,
     body: RecipeIn,
+    background: BackgroundTasks,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
+    n8n: N8nClient = Depends(get_n8n),
 ) -> RecipeOut:
     with http_errors():
-        return recipes.update_recipe(db, recipe_id, body, user)
+        recipe = recipes.update_recipe(db, recipe_id, body, user)
+    background.add_task(n8n.start_embedding)
+    return recipe
 
 
 @router.delete("/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT)

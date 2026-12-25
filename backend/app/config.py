@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     # n8n sends this as X-API-Key to import recipes. No default either, so the
     # import endpoint is never open with a key anyone could know.
     ingest_api_key: str = Field(min_length=1)
+    # Where the backend finds n8n (8.2). Empty: no call to n8n after a recipe is saved.
+    n8n_url: str = ""
+    # Sent to n8n's "Embed recipes" webhook, which checks it.
+    embed_webhook_secret: str = ""
 
     @field_validator("database_url")
     @classmethod
