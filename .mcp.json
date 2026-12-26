@@ -23,7 +23,7 @@
     },
     "n8n-mcp": {
       "type": "http",
-      "url": "http://localhost:5678/mcp-server/http"
+      "url": "https://recipeboxsam.app.n8n.cloud/mcp-server/http"
     }
   }
 }

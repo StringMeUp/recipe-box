@@ -25,15 +25,6 @@ services:
     environment:
       GENERIC_TIMEZONE: Europe/Sarajevo
       TZ: Europe/Sarajevo
-      # The workflows read these with $env, which n8n 2.x blocks unless this is false.
-      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
-      BACKEND_URL: ${BACKEND_URL:-http://host.docker.internal:8000}
-      INGEST_API_KEY: ${INGEST_API_KEY:-}
-      IMPORT_WEBHOOK_SECRET: ${IMPORT_WEBHOOK_SECRET:-}
-      # Checked by the "Embed recipes" webhook (8.2); the backend sends it.
-      EMBED_WEBHOOK_SECRET: ${EMBED_WEBHOOK_SECRET:-}
-      # Checked by the "Ask agent" webhook (8.3); the backend sends it (8.4).
-      ASK_WEBHOOK_SECRET: ${ASK_WEBHOOK_SECRET:-}
     # Lets the container reach the backend on the Mac as host.docker.internal (Colima needs this line).
     extra_hosts:
       - "host.docker.internal:host-gateway"

@@ -13,52 +13,15 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "ask",
+        "authentication": "headerAuth",
         "responseMode": "responseNode",
         "options": {}
       },
-      "webhookId": "c8733462-c9b4-4e9d-b101-6932c22dd86c"
-    },
-    {
-      "id": "bd996ea9-039a-4d0d-ade9-c08d84490ecc",
-      "name": "Secret matches?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        224,
-        208
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "secret-set",
-              "leftValue": "={{ $env.ASK_WEBHOOK_SECRET ?? '' }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty",
-                "singleValue": true
-              }
-            },
-            {
-              "id": "secret-equal",
-              "leftValue": "={{ $json.headers['x-webhook-secret'] ?? '' }}",
-              "rightValue": "={{ $env.ASK_WEBHOOK_SECRET }}",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
+      "webhookId": "c8733462-c9b4-4e9d-b101-6932c22dd86c",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Ask webhook secret"
+        }
       }
     },
     {
@@ -72,21 +35,33 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.BACKEND_URL }}/api/embeddings",
+        "url": "https://recipe-box-api-ahnr.onrender.com/api/embeddings",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
-              "name": "X-API-Key",
-              "value": "={{ $env.INGEST_API_KEY }}"
+              "name": "Accept",
+              "value": "application/json"
             }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ texts: [$(\"Webhook\").first().json.body.question], kind: \"query\" }) }}",
-        "options": {}
-      }
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Recipe Box ingest key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "6fc3d91c-5138-40ad-9a55-d912378d6186",
@@ -185,23 +160,6 @@
         "responseBody": "={{ { answer: $json.answer, recipe_ids: $json.recipe_ids } }}",
         "options": {}
       }
-    },
-    {
-      "id": "ea9dd4a6-16c5-46b2-b85e-6c14a95f2eb7",
-      "name": "Answer 403",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
-      "position": [
-        448,
-        304
-      ],
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ { \"detail\": \"Wrong or missing X-Webhook-Secret\" } }}",
-        "options": {
-          "responseCode": 403
-        }
-      }
     }
   ],
   "connections": {
@@ -209,25 +167,7 @@
       "main": [
         [
           {
-            "node": "Secret matches?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Secret matches?": {
-      "main": [
-        [
-          {
             "node": "Embed question",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Answer 403",
             "type": "main",
             "index": 0
           }

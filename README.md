@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 10.2 (recipe videos; run before Phase 9, see the roadmap). Postgres, n8n, the FastAPI backend and the React frontend all run locally. The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes (the search updates as you type) and open a recipe page, in a redesigned look that also works on a phone. A recipe page plays the recipe's YouTube video and links to the original recipe when it has them. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit. On the "Ask" page, a logged-in user asks a question and gets a short answer from Claude, written by a second n8n workflow from the recipes it finds by meaning and by words, with links to them; when n8n or Claude is unavailable, the page shows the recipes a keyword search finds. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 9.3 (workflows on n8n Cloud). Postgres, n8n, the FastAPI backend and the React frontend run locally, and the app is live on Render with its workflows on n8n Cloud (see "Live app"). The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes (the search updates as you type) and open a recipe page, in a redesigned look that also works on a phone. A recipe page plays the recipe's YouTube video and links to the original recipe when it has them. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit. On the "Ask" page, a logged-in user asks a question and gets a short answer from Claude, written by a second n8n workflow from the recipes it finds by meaning and by words, with links to them; when n8n or Claude is unavailable, the page shows the recipes a keyword search finds. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -122,6 +122,21 @@ docker compose ps             # both show "healthy"
 If you ran Postgres before step 8.1 (image `postgres:17`), `docker compose up -d --wait` replaces the container and keeps the data: the volume is the same, and both images are Postgres 17 on Debian 13.
 - **n8n** on http://localhost:5678. On the first visit, create the owner account. Recipe Box's n8n has one user.
 
+#### n8n's credentials and the backend address (step 9.3)
+
+The workflows read nothing from `.env` (n8n Cloud doesn't allow that, and the local n8n works the same way). Once, in n8n *Overview* → *Create* → *Credential* → **Header Auth**, create these four, with exactly these titles (click the title at the top to rename it). The workflows find them by title:
+
+| Credential title | Name (the header) | Value |
+|---|---|---|
+| `Recipe Box ingest key` | `X-API-Key` | `INGEST_API_KEY` from `.env` |
+| `Import webhook secret` | `X-Webhook-Secret` | `IMPORT_WEBHOOK_SECRET` from `.env` |
+| `Embed webhook secret` | `X-Webhook-Secret` | `EMBED_WEBHOOK_SECRET` from `.env` |
+| `Ask webhook secret` | `X-Webhook-Secret` | `ASK_WEBHOOK_SECRET` from `.env` |
+
+The backend reads the same values from `.env`, so after changing one, change it in both places and restart the backend. Each Webhook node checks its secret itself and answers `403` to a wrong or missing one.
+
+The exported files call the **live** API (`https://recipe-box-api-ahnr.onrender.com`). After importing a workflow locally, open its one backend node (*Send to backend*, *Get vectors* or *Embed question*), set the URL's start to `http://host.docker.internal:8000` (keep the path, such as `/api/embeddings`), and save. That node retries 3 times, 5 seconds apart, waits up to 120 seconds and sends `Accept: application/json`, because the free live API needs about a minute to wake up, and Render only waits for it when the request asks for JSON (otherwise it answers at once with a `503` loading page).
+
 Both ports listen on `localhost` only. To open a database shell:
 
 ```bash
@@ -227,9 +242,9 @@ Postgres stores the vectors in `recipes.embedding` (`vector(768)`, from pgvector
 n8n logs in to Postgres as its own role, `n8n_rag`, which may read recipes and their tags and write only the `embedding` column: nothing on users, no deletes. One-time setup, with Postgres running and the migrations applied:
 
 1. **The role:** `docker compose exec -T postgres psql -U app -d recipes < n8n/rag-role.sql`, then `docker compose exec postgres psql -U app -d recipes -c '\password n8n_rag'`, which asks for a password of your choice. Running the script again is safe.
-2. **`.env`:** add `N8N_URL=http://localhost:5678` and an `EMBED_WEBHOOK_SECRET` (see `.env.example`), then `docker compose up -d` so n8n gets the secret, and restart the backend.
+2. **`.env`:** add `N8N_URL=http://localhost:5678` and an `EMBED_WEBHOOK_SECRET` (see `.env.example`), restart the backend, and put the same secret into n8n's `Embed webhook secret` credential (see "n8n's credentials" above).
 3. **The credential:** in n8n, *Overview* → *Create* → *Credential* → *Postgres*, named exactly `Recipe Box DB (n8n_rag)`: host `postgres`, port `5432`, database `recipes`, user `n8n_rag`, the password from step 1, SSL off.
-4. **The workflow:** *Import from File…* → `n8n/embed-recipes.json` → *Save*. n8n picks the credential by its name; if a Postgres node shows a warning, choose `Recipe Box DB (n8n_rag)` in it.
+4. **The workflow:** *Import from File…* → `n8n/embed-recipes.json`, point *Get vectors* at `http://host.docker.internal:8000` (above) → *Save*. n8n picks the credentials by their names; if a node shows a warning, choose its credential in it.
 5. **Run by hand:** *Execute workflow*. Then every recipe has a vector:
 
 ```bash
@@ -249,9 +264,9 @@ curl -i -X POST localhost:5678/webhook/embed-recipes -H 'X-Webhook-Secret: <EMBE
 
 One-time setup, after "Embed recipes" above (the role and the database credential are the same):
 
-1. **`.env`:** an `ASK_WEBHOOK_SECRET` (see `.env.example`), then `docker compose up -d` so n8n gets it.
+1. **`.env`:** an `ASK_WEBHOOK_SECRET` (see `.env.example`), restart the backend, and put the same secret into n8n's `Ask webhook secret` credential.
 2. **The Claude credential:** with a Claude API key from platform.claude.com (it needs a little prepaid credit; a question costs well under a cent), in n8n *Overview* → *Create* → *Credential* → *Anthropic*, paste the key and name the credential exactly `Anthropic`. The key goes only into n8n, never into `.env` or the repository.
-3. **The workflow:** *Import from File…* → `n8n/ask-agent.json` → *Save* → *Publish*. n8n picks both credentials by name.
+3. **The workflow:** *Import from File…* → `n8n/ask-agent.json`, point *Embed question* at `http://host.docker.internal:8000` → *Save* → *Publish*. n8n picks the credentials by name.
 4. **Try it**, with the backend running:
 
 ```bash
@@ -271,11 +286,11 @@ Hybrid ties vector-only on this small set and beats keywords: "something sweet w
 
 ### Daily import with n8n
 
-The workflow in `n8n/import-recipes.json` fetches 3 random meals from TheMealDB and sends each one to `POST /api/recipes/import`. It reads `BACKEND_URL`, `INGEST_API_KEY` and `IMPORT_WEBHOOK_SECRET` from `.env`, through `docker-compose.yml`, so the file itself holds no address or key. After changing one of them in `.env`, run `docker compose up -d` again.
+The workflow in `n8n/import-recipes.json` fetches 3 random meals from TheMealDB and sends each one to `POST /api/recipes/import`. The ingest key and the webhook secret come from n8n's credentials `Recipe Box ingest key` and `Import webhook secret` (see "n8n's credentials" above), so the file holds no key.
 
 With the backend running (above) and n8n open at http://localhost:5678:
 
-1. **Import:** *Create workflow* → the `…` menu → *Import from File…* → `n8n/import-recipes.json` → *Save*.
+1. **Import:** *Create workflow* → the `…` menu → *Import from File…* → `n8n/import-recipes.json`, point *Send to backend* at `http://host.docker.internal:8000` → *Save*.
 2. **Run by hand:** *Execute workflow*. Every node turns green, and http://localhost:8000/api/recipes lists 3 new recipes with `"owner_id": null`. A second run adds up to 3 more. A meal that's already there comes back with `"created": false` and isn't added again.
 3. **Every day:** *Publish* the workflow. It then runs every day at 06:00 (Europe/Sarajevo), as long as n8n is running.
 4. **Webhook:** once the workflow is published, a caller that sends the secret from `.env` starts an import:
@@ -288,7 +303,7 @@ curl -X POST localhost:5678/webhook/import-recipes -H 'X-Webhook-Secret: local-w
 
 The same steps also work from the command line: `docker compose cp n8n/import-recipes.json n8n:/tmp/` and then `docker compose exec n8n n8n import:workflow --input=/tmp/import-recipes.json`.
 
-The workflow maps TheMealDB's `strYoutube` to `video_url` and `strSource` to `source_url`. Before saving, it asks YouTube's oEmbed endpoint whether the video may be played on other websites and drops it if not (some owners turn that off), so the recipe page never shows a video that won't play. After pulling a new version of the file, import it into the workflow again (*Import from File…* replaces the canvas) and publish it.
+The workflow maps TheMealDB's `strYoutube` to `video_url` and `strSource` to `source_url`. Before saving, it asks YouTube's oEmbed endpoint whether the video may be played on other websites and drops it if not (some owners turn that off), so the recipe page never shows a video that won't play. After pulling a new version of the file, import it into the workflow again (*Import from File…* replaces the canvas), set the backend address again, and publish it.
 
 **Starting over with fresh recipes** (step 10.2, after `alembic upgrade head`): delete every recipe, then import until there are at least 50 (the list shows 12 at a time). Deleting also removes their tags, favorites and vectors; users stay. Each call adds up to 3 meals, and TheMealDB sometimes repeats one, so the loop counts recipes rather than calls (at most 30 calls):
 
@@ -387,7 +402,7 @@ To start it by hand, for example for another MCP client: `cd backend && source .
 - **Site:** https://recipe-box-sam.onrender.com
 - **API:** https://recipe-box-api-ahnr.onrender.com (health: `/api/health`, docs: `/docs`)
 
-Both run on Render's free plan, which sleeps after 15 minutes without traffic: the first request after a pause takes about a minute. Until step 9.3 connects n8n Cloud, "Ask" shows keyword results without an answer, and new recipes come only from users (no daily import yet).
+Both run on Render's free plan, which sleeps after 15 minutes without traffic: the first request after a pause takes about a minute. The workflows run on n8n Cloud (https://recipeboxsam.app.n8n.cloud): it imports 3 recipes every day at 06:00, embeds new and edited recipes, and answers "Ask" with sources. When n8n Cloud is unavailable, "Ask" shows keyword results without an answer.
 
 ## Deploy to Render
 
@@ -436,7 +451,43 @@ terraform -chdir=infra output
 
 Terraform creates the services outside any Render project. You can move them into one in the dashboard; Terraform ignores which project they're in (`ignore_changes = [environment_id]`).
 
-The API's first build takes a few minutes: it installs the Python packages and downloads the embedding model. Its start command runs `alembic upgrade head` before the server starts. To read a generated secret later (for n8n Cloud in 9.3): `terraform -chdir=infra output -raw ingest_api_key`. Never commit `infra/terraform.tfstate`; losing it means Terraform no longer knows the services, so keep a private backup.
+The API's first build takes a few minutes: it installs the Python packages and downloads the embedding model. Its start command runs `alembic upgrade head` before the server starts. To read a generated secret later: `terraform -chdir=infra output -raw ingest_api_key`. Never commit `infra/terraform.tfstate`; losing it means Terraform no longer knows the services, so keep a private backup.
+
+### n8n Cloud (step 9.3)
+
+The three workflows run on n8n Cloud. Terraform gives the API `N8N_URL` and adds n8n Cloud's published addresses to the database's allow list, next to yours. Those addresses are shared by every n8n Cloud customer, so `n8n_rag`'s password and SSL are what stop a stranger; the role is limited to 5 connections and 10-second queries (an accepted risk, see `specs/tech-stack.md` "Access"). Once, from the repository root, with `docker compose up -d` running for its `psql`:
+
+1. **Terraform and `N8N_URL`:** the Render provider (1.9.2) can't update a free web service: every update fails with "maintenance mode can only be configured for non-free tier services" ([provider issue #80](https://github.com/render-oss/terraform-provider-render/issues/80)). So:
+   - In the Render dashboard, project `recipe-box` → `recipe-box-api` → *Environment*, add `N8N_URL` = `https://recipeboxsam.app.n8n.cloud` (the same value as in `infra/main.tf`) → *Save, rebuild, and deploy*.
+   - `terraform -chdir=infra apply -target=render_postgres.db` adds n8n Cloud's addresses to the database's allow list.
+   - `terraform -chdir=infra plan` then shows no real change to the API.
+2. **The role on Render:** run the script, then set a random password of at least 32 characters from your password manager (psql asks for it):
+   ```bash
+   docker compose exec -T postgres psql "$(terraform -chdir=infra output -raw database_external_url)" -v ON_ERROR_STOP=1 < n8n/rag-role.sql
+   docker compose exec postgres psql "$(terraform -chdir=infra output -raw database_external_url)" -c '\password n8n_rag'
+   docker compose exec postgres psql "$(terraform -chdir=infra output -raw database_external_url)" -c "SELECT rolconnlimit, rolconfig FROM pg_roles WHERE rolname = 'n8n_rag'"
+   # 5 | {statement_timeout=10s}
+   ```
+3. **Credentials** in n8n Cloud (*Overview* → *Create* → *Credential*), typed in by hand; none goes into a file:
+   - `Recipe Box DB (n8n_rag)` (Postgres): the **external** host name and the database name from the Render dashboard (`recipe-box-db` → Connections; n8n Cloud is outside Render; Render adds a suffix to the name, such as `recipes_ez24`), user `n8n_rag`, the password from step 2, SSL **require**
+   - `Anthropic`: a new Claude API key just for n8n Cloud, so the local one can be revoked on its own
+   - the four Header Auth credentials from "n8n's credentials" above, with the **live** values: `terraform -chdir=infra output -raw ingest_api_key`, `… import_webhook_secret`, `… embed_webhook_secret` and `… ask_webhook_secret`
+4. **Workflows:** first delete any older copies in n8n Cloud, so you can't publish the wrong one. Then *Import from File…* each of `n8n/import-recipes.json`, `n8n/embed-recipes.json` and `n8n/ask-agent.json` (they already call the live API), check every node's credential, *Save* and *Publish*. n8n may attach the wrong Header Auth credential on import, so check these by name:
+
+   | Workflow | *Webhook* node | Backend node |
+   |---|---|---|
+   | Import recipes | `Import webhook secret` | *Send to backend*: `Recipe Box ingest key` |
+   | Embed recipes | `Embed webhook secret` | *Get vectors*: `Recipe Box ingest key` |
+   | Ask agent | `Ask webhook secret` | *Embed question*: `Recipe Box ingest key` |
+
+   The Postgres nodes and `search_recipes` use `Recipe Box DB (n8n_rag)`, and *Anthropic Chat Model* uses `Anthropic`. Each webhook then answers `403` to a wrong secret and runs with the right one:
+   ```bash
+   curl -s -o /dev/null -w "%{http_code}\n" -X POST https://recipeboxsam.app.n8n.cloud/webhook/embed-recipes \
+     -H "X-Webhook-Secret: $(terraform -chdir=infra output -raw embed_webhook_secret)"   # 202
+   ```
+5. **Try it:** run "Import recipes" by hand (new recipes appear on the live site; a second run adds no duplicates), then "Embed recipes" by hand, then ask a question on the live site's Ask page. Its recipes are headed "Sources".
+6. **Claude Code:** `n8n-mcp` in `.mcp.json` points at n8n Cloud's MCP server (`https://recipeboxsam.app.n8n.cloud/mcp-server/http`). Turn on MCP access in n8n Cloud's settings, then type `/mcp` in Claude Code and log in. To work on the local n8n instead, point it back at `http://localhost:5678/mcp-server/http` without committing that.
+
 
 ## How this project is built
 

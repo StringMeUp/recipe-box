@@ -131,7 +131,7 @@ Done when Terraform creates the hosting on Render, the workflows run on n8n Clou
 - **First:** Render's Postgres offers `vector` and lets its user create a role
 - `infra/main.tf` for Postgres, the API and the static site; the API's build downloads the embedding model; Terraform generates the app's secrets; the user runs `terraform apply`; the live page reaches the live API
 
-### 9.3 Workflows on n8n Cloud
+### 9.3 Workflows on n8n Cloud ✅
 - The three workflows changed so they don't read `$env`: the backend address written in, the ingest key and webhook secrets in Header Auth credentials; the local setup keeps working
 - The `n8n_rag` role on the Render database; the user creates the credentials in n8n Cloud, imports the workflows and publishes them; the API's `N8N_URL` points there
 - The daily import runs on n8n's schedule; "Ask" answers with sources on the live site; `n8n-mcp` in `.mcp.json` points at the cloud instance

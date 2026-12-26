@@ -13,52 +13,15 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "embed-recipes",
+        "authentication": "headerAuth",
         "responseMode": "responseNode",
         "options": {}
       },
-      "webhookId": "c2122cfd-7c1c-45cd-9082-ae726248f4b7"
-    },
-    {
-      "id": "1042bb11-fd62-4a09-b22c-8646ffcf58e2",
-      "name": "Secret matches?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        224,
-        96
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "secret-set",
-              "leftValue": "={{ $env.EMBED_WEBHOOK_SECRET ?? '' }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty",
-                "singleValue": true
-              }
-            },
-            {
-              "id": "secret-equal",
-              "leftValue": "={{ $json.headers['x-webhook-secret'] ?? '' }}",
-              "rightValue": "={{ $env.EMBED_WEBHOOK_SECRET }}",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
+      "webhookId": "c2122cfd-7c1c-45cd-9082-ae726248f4b7",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Embed webhook secret"
+        }
       }
     },
     {
@@ -98,23 +61,6 @@
         }
       },
       "executeOnce": true
-    },
-    {
-      "id": "69bd0b96-a7dc-482d-8d30-fec9306ee405",
-      "name": "Answer 403",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
-      "position": [
-        448,
-        192
-      ],
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ { \"detail\": \"Wrong or missing X-Webhook-Secret\" } }}",
-        "options": {
-          "responseCode": 403
-        }
-      }
     },
     {
       "id": "22755b01-ab33-45fd-8461-54138a7d1c77",
@@ -171,21 +117,33 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.BACKEND_URL }}/api/embeddings",
+        "url": "https://recipe-box-api-ahnr.onrender.com/api/embeddings",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
-              "name": "X-API-Key",
-              "value": "={{ $env.INGEST_API_KEY }}"
+              "name": "Accept",
+              "value": "application/json"
             }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ texts: $json.texts, kind: \"document\" }) }}",
-        "options": {}
-      }
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Recipe Box ingest key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "b8c58659-c684-4e48-ad7c-dfb9ef1840ff",
@@ -242,25 +200,7 @@
       "main": [
         [
           {
-            "node": "Secret matches?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Secret matches?": {
-      "main": [
-        [
-          {
             "node": "Answer 202",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Answer 403",
             "type": "main",
             "index": 0
           }
@@ -375,13 +315,11 @@
   "nodeGroups": [
     {
       "id": "d13b96c6-463b-4e45-8593-71479d1f3894",
-      "name": "Check the secret",
+      "name": "Answer at once",
       "nodeIds": [
-        "1042bb11-fd62-4a09-b22c-8646ffcf58e2",
-        "3a608243-a19b-4e72-a3f2-a139eb3cec4a",
-        "69bd0b96-a7dc-482d-8d30-fec9306ee405"
+        "3a608243-a19b-4e72-a3f2-a139eb3cec4a"
       ],
-      "description": "Webhook only: 403 without the right X-Webhook-Secret; otherwise answer 202 at once and embed."
+      "description": "Webhook only: n8n refuses a wrong or missing X-Webhook-Secret itself; otherwise answer 202 at once and embed."
     },
     {
       "id": "dcce3833-1b3e-407c-8b9a-7c3208d8dde0",
