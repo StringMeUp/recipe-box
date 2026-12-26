@@ -13,6 +13,16 @@ _YOUTUBE_LINKS = [
 ]
 
 
+# A line that is only a step number, as TheMealDB sometimes writes them (10.3):
+# "1", "2.", "3)", "step 4", "STEP 5:". A number with text after it doesn't match.
+STEP_NUMBER_LINE = re.compile(r"\s*(?:step\s*)?\d+\s*[.):]?\s*", re.IGNORECASE)
+
+
+def without_step_numbers(steps: str) -> str:
+    """The steps without lines that are only a step number."""
+    return "\n".join(line for line in steps.split("\n") if not STEP_NUMBER_LINE.fullmatch(line))
+
+
 def youtube_id(url: str) -> str | None:
     """The video id of a YouTube video link, or None for any other address.
 
@@ -91,6 +101,13 @@ class ImportIn(_RecipeFields):
     """The body of POST /api/recipes/import, sent by n8n."""
 
     external_id: str = Field(min_length=1, max_length=50)  # TheMealDB's idMeal
+
+    @field_validator("steps", mode="before")
+    @classmethod
+    def drop_step_numbers(cls, value: object) -> object:
+        # "before": runs ahead of the trim and min_length=1, so steps made only of
+        # numbers end up empty and get 422. Anything not a string is left to Pydantic.
+        return without_step_numbers(value) if isinstance(value, str) else value
 
     @field_validator("video_url")
     @classmethod

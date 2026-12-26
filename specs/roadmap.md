@@ -2,7 +2,7 @@
 
 Ten phases, as set by the course's "Requirements and Grading", split into 32 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
 
-A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. Phases 1–8, 10.1 and 10.2 kept their planned days. The steps left after the re-plan on 25 Dec (9.1–9.6 and 10.3–10.5) have no fixed day: they're done in order, in about three days. The course deadline, Sun 10 January, is the hard limit.
+A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. Phases 1–8, 10.1 and 10.2 kept their planned days. The steps left after the re-plan on 25 Dec (9.1–9.6 and 10.3–10.6) have no fixed day: they're done in order, in about three days. The course deadline, Sun 10 January, is the hard limit.
 
 Automation comes before the core frontend, the other way round from the course's list. Until the import exists the database has no recipes, so the list page would have nothing to show and its search, tag filter and "Load more" couldn't be tried by hand. The course's Phase 5 is Phase 6 here, and its Phase 6 is Phase 5.
 
@@ -150,7 +150,7 @@ Done when Terraform creates the hosting on Render, the workflows run on n8n Clou
 ## Phase 10: Final polish
 Done when the app has its new design, recipes show their videos, the Obsidian MCP works, the README tells the professor how to reach every part, all checks are green, and there are no known bugs.
 
-Re-planned on 25 Dec: the UI got a redesign and a better search, and recipes got videos and source links. 10.1 and 10.2 ran before Phase 9, out of order, so the site goes live with the new design. Until the first `terraform apply` only the local database exists, so no live data needs a backfill: in 10.2 the local recipes are deleted after the migration and imported again. A second re-plan on 25 Dec added 10.3–10.5.
+Re-planned on 25 Dec: the UI got a redesign and a better search, and recipes got videos and source links. 10.1 and 10.2 ran before Phase 9, out of order, so the site goes live with the new design. Until the first `terraform apply` only the local database exists, so no live data needs a backfill: in 10.2 the local recipes are deleted after the migration and imported again. A second re-plan on 25 Dec added the Obsidian MCP, the docs and the final check (now 10.4–10.6). On 26 Dec, 10.3 was added for a bug the live UI check found, and done before 9.6, out of order like 10.1 and 10.2.
 
 ### 10.1 Redesign and search fixes (Sat 26 Dec) ✅
 - A new look for every page in the style of large recipe sites (big photos, a search box at the top, tag chips, clean cards), with our own colours and name: a header with a logo, the current page marked and a menu on phones; a recipe page with a photo on top, ingredients beside the steps on desktop
@@ -164,15 +164,19 @@ Re-planned on 25 Dec: the UI got a redesign and a better search, and recipes got
 - Locally, after the migration: every recipe deleted (`DELETE FROM recipes`, which also removes their tags, favorites and embeddings; users stay), then the import webhook called in a loop (README steps) until there are at least 50 recipes with their links, so the list has five screens of 12 to scroll through, embedded by "Embed recipes" as usual
 - Tests for a valid and an invalid video link, the import's mapping, and the recipe page with and without a video
 
-### 10.3 Obsidian MCP
+### 10.3 Step numbers in imported recipes (Sat 26 Dec) ✅
+- The import drops step lines that are only a number ("1", "STEP 2"), which TheMealDB sometimes writes on their own line; migration `0005` cleans the imported recipes saved before. User recipes don't change
+- Tests for the import rule and for the migration
+
+### 10.4 Obsidian MCP
 - An Obsidian MCP server added for Claude Code; the server, the vault and what Claude writes there are decided in the spec
 - README steps and a check that Claude Code reads and writes a note
 
-### 10.4 README, docs and demo
+### 10.5 README, docs and demo
 - The README tells the professor how to reach the live frontend, the API and its docs, the database, n8n Cloud and the remote MCP server, how to run it locally and how to run the tests
 - Phone and desktop check, a demo script and a recorded backup of the demo
 
-### 10.5 Final requirements check
+### 10.6 Final requirements check
 - Every item in the course's "Requirements and Grading", phase by phase, checked against the live app and the repository; small gaps fixed, anything bigger reported to the user
 
 ## If time runs short
