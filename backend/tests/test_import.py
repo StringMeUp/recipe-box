@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 
 from app.config import get_settings
 from app.models import Recipe
-from tests.test_recipes import login_as
+from tests.test_recipes import login_as, recipe_body
 
 URL = "/api/recipes/import"
 
@@ -151,3 +151,35 @@ def test_a_strange_video_link_is_saved_as_null_and_the_recipe_still_saved(
     assert response.status_code == 201
     assert response.json()["video_url"] is None
     assert db.get(Recipe, response.json()["id"]).video_url is None
+
+
+# --- step-number lines (10.3) -------------------------------------------------------
+
+
+def test_lines_that_are_only_a_step_number_are_dropped(client, db):
+    steps = "step 1\nHeat the oil.\nSTEP 2:\nAdd the onion.\n3.\nStir.\n4)\nServe.\n5"
+    response = client.post(URL, json=import_body(steps=steps), headers=key_header())
+
+    assert response.status_code == 201
+    assert response.json()["steps"] == "Heat the oil.\nAdd the onion.\nStir.\nServe."
+
+
+def test_a_number_followed_by_text_stays(client, db):
+    steps = "1 Heat the oil.\n2. Add 2 onions.\nStep 3 Stir for 10 minutes."
+    response = client.post(URL, json=import_body(steps=steps), headers=key_header())
+
+    assert response.json()["steps"] == steps
+
+
+def test_steps_made_only_of_numbers_give_422_and_save_nothing(client, db):
+    response = client.post(URL, json=import_body(steps="1\n2\nstep 3"), headers=key_header())
+
+    assert response.status_code == 422
+    assert rows_with(db, "52772") == 0
+
+
+def test_a_users_recipe_keeps_its_number_lines(client):
+    headers = login_as(client)
+    response = client.post("/api/recipes", json=recipe_body(steps="1\nMix.\n2\nBake."), headers=headers)
+
+    assert response.json()["steps"] == "1\nMix.\n2\nBake."
