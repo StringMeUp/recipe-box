@@ -24,33 +24,9 @@ locals {
   ]
 }
 
-# --- Secrets, generated once and kept in the local state --------------------------------
-# Letters and digits only, so they are safe in headers and URLs.
-
-resource "random_password" "jwt_secret" {
-  length  = 48
-  special = false
-}
-
-resource "random_password" "ingest_api_key" {
-  length  = 40
-  special = false
-}
-
-resource "random_password" "import_webhook_secret" {
-  length  = 40
-  special = false
-}
-
-resource "random_password" "embed_webhook_secret" {
-  length  = 40
-  special = false
-}
-
-resource "random_password" "ask_webhook_secret" {
-  length  = 40
-  special = false
-}
+# --- Secrets ---------------------------------------------------------------------------
+# JWT_SECRET, INGEST_API_KEY and the webhook secrets come from terraform.tfvars (git-ignored),
+# see variables.tf. They were generated here until the key rotation on 26 Dec 2026.
 
 # --- Database ---------------------------------------------------------------------------
 # Applied alone first (terraform apply -target=render_postgres.db) for the role check.
@@ -71,9 +47,11 @@ resource "render_postgres" "db" {
     [for cidr in local.n8n_cloud_cidrs : { cidr_block = cidr, description = "n8n Cloud" }],
   )
 
-  # The project in Render's dashboard owns this; Terraform leaves it as it is.
+  # The project in Render's dashboard owns this; Terraform leaves it as it is. A credential
+  # rotation in the dashboard changes database_user, which Terraform could only do by replacing
+  # the database (and losing its data), so that is ignored too.
   lifecycle {
-    ignore_changes = [environment_id]
+    ignore_changes = [environment_id, database_user]
   }
 }
 
@@ -101,15 +79,15 @@ resource "render_web_service" "api" {
     }
   }
 
-  # CORS_ORIGINS comes from the env group below. The two webhook secrets are also typed into
-  # n8n Cloud's credentials (step 9.3).
+  # CORS_ORIGINS comes from the env group below. The ingest key and the webhook secrets are also
+  # typed into n8n Cloud's credentials (step 9.3).
   env_vars = {
     PYTHON_VERSION       = { value = "3.13.18" }
     DATABASE_URL         = { value = render_postgres.db.connection_info.internal_connection_string }
-    JWT_SECRET           = { value = random_password.jwt_secret.result }
-    INGEST_API_KEY       = { value = random_password.ingest_api_key.result }
-    EMBED_WEBHOOK_SECRET = { value = random_password.embed_webhook_secret.result }
-    ASK_WEBHOOK_SECRET   = { value = random_password.ask_webhook_secret.result }
+    JWT_SECRET           = { value = var.jwt_secret }
+    INGEST_API_KEY       = { value = var.ingest_api_key }
+    EMBED_WEBHOOK_SECRET = { value = var.embed_webhook_secret }
+    ASK_WEBHOOK_SECRET   = { value = var.ask_webhook_secret }
     N8N_URL              = { value = local.n8n_url }
   }
 

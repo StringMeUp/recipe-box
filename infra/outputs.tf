@@ -16,24 +16,18 @@ output "database_external_url" {
 
 output "ingest_api_key" {
   description = "For n8n Cloud's Header Auth credential (9.3)."
-  value       = random_password.ingest_api_key.result
-  sensitive   = true
-}
-
-output "import_webhook_secret" {
-  description = "For n8n Cloud's import webhook (9.3). The API doesn't use it."
-  value       = random_password.import_webhook_secret.result
+  value       = var.ingest_api_key
   sensitive   = true
 }
 
 output "embed_webhook_secret" {
   description = "Same value in n8n Cloud's embed webhook credential (9.3)."
-  value       = random_password.embed_webhook_secret.result
+  value       = var.embed_webhook_secret
   sensitive   = true
 }
 
 output "ask_webhook_secret" {
   description = "Same value in n8n Cloud's ask webhook credential (9.3)."
-  value       = random_password.ask_webhook_secret.result
+  value       = var.ask_webhook_secret
   sensitive   = true
 }
