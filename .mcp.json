@@ -24,6 +24,13 @@
     "n8n-mcp": {
       "type": "http",
       "url": "https://recipeboxsam.app.n8n.cloud/mcp-server/http"
+    },
+    "recipe-box-live": {
+      "type": "http",
+      "url": "https://recipe-box-api-ahnr.onrender.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${RECIPE_BOX_TOKEN:-}"
+      }
     }
   }
 }

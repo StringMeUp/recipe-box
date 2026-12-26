@@ -1,8 +1,8 @@
-"""The MCP tools, called through the SDK's in-memory client.
+"""The MCP tools as the stdio server runs them, called through the SDK's in-memory client.
 
-The server's httpx client is swapped for FastAPI's TestClient (itself an
-httpx.Client), so each tool call goes through the real routers and the
-rolled-back test database, without a running server.
+The server's httpx client is swapped for one over httpx's ASGI transport, so each
+tool call goes through the real routers and the rolled-back test database, without
+a running server. The same tools over HTTP are tested in test_remote_mcp.py.
 """
 
 import httpx
@@ -11,6 +11,7 @@ from mcp import Client
 from sqlalchemy import func, select
 
 from app import mcp_server
+from app.main import app
 from app.models import Recipe, User
 from tests.test_recipes import PASSWORD, create, login_as, recipe_body
 
@@ -25,7 +26,8 @@ def anyio_backend():
 @pytest.fixture
 def api(client, monkeypatch):
     """Points the MCP server at the test app, logged in as a registered MCP user."""
-    monkeypatch.setattr(mcp_server, "_http", lambda: client)
+    in_process = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    monkeypatch.setattr(mcp_server, "_http", lambda: in_process)
     client.post("/api/auth/register", json={"email": MCP_EMAIL, "password": PASSWORD})
     monkeypatch.setenv("MCP_EMAIL", MCP_EMAIL)
     monkeypatch.setenv("MCP_PASSWORD", PASSWORD)
@@ -186,7 +188,7 @@ async def test_add_with_an_unknown_tag_is_an_error(api, db):
 @pytest.mark.anyio
 async def test_api_down_is_an_error(monkeypatch):
     # Port 1 on this machine: nothing listens there, so the connection is refused.
-    monkeypatch.setattr(mcp_server, "_http", lambda: httpx.Client(base_url="http://127.0.0.1:1"))
+    monkeypatch.setattr(mcp_server, "_http", lambda: httpx.AsyncClient(base_url="http://127.0.0.1:1"))
 
     result = await call("search_recipes", {})
 
