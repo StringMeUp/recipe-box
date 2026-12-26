@@ -140,7 +140,7 @@ Done when Terraform creates the hosting on Render, the workflows run on n8n Clou
 - Added on 26 Dec: login and register limited per IP, Ask per user, in memory with no new library; `429` with `Retry-After` and a message the pages show
 - Backend tests for the limiter, the client IP and the three endpoints; frontend tests for the message
 
-### 9.5 Deploy from CI
+### 9.5 Deploy from CI ✅
 - On a merge to `main`: tests, the Render deploy hooks, a wait until live, then a check of `/api/health`
 
 ### 9.6 Remote MCP server
