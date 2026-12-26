@@ -1,6 +1,6 @@
 # Roadmap
 
-Ten phases, as set by the course's "Requirements and Grading", split into 32 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
+Ten phases, as set by the course's "Requirements and Grading", split into 34 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
 
 A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. Phases 1–8, 10.1 and 10.2 kept their planned days. The steps left after the re-plan on 25 Dec (9.1–9.6 and 10.3–10.6) have no fixed day: they're done in order, in about three days. The course deadline, Sun 10 January, is the hard limit.
 
@@ -168,7 +168,7 @@ Re-planned on 25 Dec: the UI got a redesign and a better search, and recipes got
 - The import drops step lines that are only a number ("1", "STEP 2"), which TheMealDB sometimes writes on their own line; migration `0005` cleans the imported recipes saved before. User recipes don't change
 - Tests for the import rule and for the migration
 
-### 10.4 Obsidian MCP
+### 10.4 Obsidian MCP ✅
 - An Obsidian MCP server added for Claude Code; the server, the vault and what Claude writes there are decided in the spec
 - README steps and a check that Claude Code reads and writes a note
 

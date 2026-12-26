@@ -31,6 +31,14 @@
       "headers": {
         "Authorization": "Bearer ${RECIPE_BOX_TOKEN:-}"
       }
+    },
+    "obsidian": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@bitbonsai/mcpvault@0.20.0",
+        "docs/vault"
+      ]
     }
   }
 }
