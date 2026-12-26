@@ -112,8 +112,9 @@ Details:
 - **Logging out:** the frontend deletes the token. The server keeps no session, so a copied token stays valid until it expires. That's accepted for this project.
 - **In the frontend:** the token is kept in `localStorage` and sent by `services/api.js`. It's deleted on `401`, and the login page is shown. The pages for writing a recipe, "My recipes", "My favorites" and "Ask" send a visitor to the login page first.
 - **Ingest key:** header `X-API-Key`, compared with `INGEST_API_KEY` in constant time. Only n8n uses it, for the import and for embeddings.
-- **Webhook secrets:** each n8n webhook checks the header `X-Webhook-Secret` against its own variable (`IMPORT_WEBHOOK_SECRET`, `EMBED_WEBHOOK_SECRET`, `ASK_WEBHOOK_SECRET`) and answers `403` to anything else. The backend is the only caller of the embed and ask webhooks.
+- **Webhook secrets:** each n8n webhook checks the header `X-Webhook-Secret` with the Webhook node's own header authentication, against its own Header Auth credential (`Import webhook secret`, `Embed webhook secret`, `Ask webhook secret`; step 9.3), which holds the same value as `IMPORT_WEBHOOK_SECRET`, `EMBED_WEBHOOK_SECRET` or `ASK_WEBHOOK_SECRET`. n8n answers `403` to a wrong or missing secret (checked in 9.3). The backend is the only caller of the embed and ask webhooks.
 - **n8n's database role** (step 8.2): n8n logs in to Postgres as `n8n_rag`, never as `app`. `n8n/rag-role.sql`, run by hand with `psql` after the migrations, creates it with `SELECT` on `recipes`, `tags` and `recipe_tags`, and `UPDATE` on `recipes.embedding` only. Its password is set afterward with `psql`'s `\password n8n_rag`, which asks for it, so it's in no file and no command line. The script is plain SQL, so the tests run the same file. It's a script, not a migration, because roles belong to the whole server, which `recipes` and `recipes_test` share.
+- **Accepted risk (step 9.3): the live database is reachable from all of n8n Cloud.** Render's allow list holds the user's IP and n8n Cloud's 26 published outbound ranges, which every n8n Cloud customer shares, so only `n8n_rag`'s password and TLS stop a stranger at the login prompt. It's accepted because `n8n_rag` reads only recipes and tags (public through the API anyway) and writes only `embedding`, so a stolen login at worst spoils embeddings, which "Embed recipes" repairs; n8n's docs recommend an allow list plus authentication; and the live app lasts about a month. Limits: a random password of at least 32 characters, SSL required in the credential, `CONNECTION LIMIT 5` and `statement_timeout = 10s` on the role (in `rag-role.sql`). The alternative, n8n reaching data only through new API endpoints with no database role, was left out for time.
 
 ## n8n
 
@@ -121,7 +122,7 @@ Three workflows, each exported to `n8n/`.
 
 ### Daily import (step 5.1)
 
-- `n8n/import-recipes.json` has three triggers: once a day, by hand, and the webhook `POST /webhook/import-recipes`. The webhook does nothing unless the header `X-Webhook-Secret` equals `IMPORT_WEBHOOK_SECRET`.
+- `n8n/import-recipes.json` has three triggers: once a day, by hand, and the webhook `POST /webhook/import-recipes`. The webhook does nothing unless the header `X-Webhook-Secret` matches the `Import webhook secret` credential.
 - It calls `https://www.themealdb.com/api/json/v1/1/random.php` 3 times, turns each meal into the import body, and sends it to `POST /api/recipes/import` with the ingest key.
   - Ingredients: one line per filled `strMeasure` + `strIngredient` pair.
   - `strYoutube` → `video_url` and `strSource` → `source_url` (step 10.2); an empty value becomes null.
@@ -150,7 +151,9 @@ Three workflows, each exported to `n8n/`.
 ### For all workflows
 
 - The Claude key and the database login are n8n credentials (`Anthropic` and `Recipe Box DB (n8n_rag)`), created by hand in n8n. The exported files contain no secrets.
-- **Locally**, the workflows read addresses and webhook secrets from environment variables. n8n 2.x blocks `$env` in nodes by default, so its container sets `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` and gets `BACKEND_URL`, `INGEST_API_KEY`, `IMPORT_WEBHOOK_SECRET`, `EMBED_WEBHOOK_SECRET` and `ASK_WEBHOOK_SECRET` from `.env`. Anyone who can edit workflows can read those variables, so n8n has one user. The database credential points at the Compose service `postgres`, port 5432, database `recipes`.
+- No workflow reads `$env` (step 9.3). The ingest key and the three webhook secrets are Header Auth credentials (`Recipe Box ingest key` with header `X-API-Key`; `Import webhook secret`, `Embed webhook secret` and `Ask webhook secret` with header `X-Webhook-Secret`), created by hand in each n8n with the same values the backend has. The exported files name credentials only, never ids or values.
+- Each workflow calls the backend from one HTTP node (`Send to backend`, `Get vectors`, `Embed question`) with the live address written in. It retries 3 times, 5 seconds apart (n8n's maximum wait), with a 120-second timeout and `Accept: application/json`, so a sleeping free API has time to wake up (Render answers a request that accepts HTML with an instant `503` loading page instead of waiting; found in 9.3).
+- **Locally**, the n8n container gets no app variables. After importing a workflow, its backend node's address is changed to `http://host.docker.internal:8000`. n8n has one user. The database credential points at the Compose service `postgres`, port 5432, database `recipes`.
 
 ### On n8n Cloud (step 9.3)
 
@@ -164,6 +167,7 @@ Three workflows, each exported to `n8n/`.
   2. In n8n Cloud, create the credentials by hand: `Anthropic` with the Claude key; `Recipe Box DB (n8n_rag)` with the database's **external** host name (n8n Cloud is outside Render), database name, `n8n_rag`, its password and SSL on; and the Header Auth credentials for the ingest key and the webhook secrets. None of them goes to Terraform, GitHub or a file.
   3. Import `import-recipes.json`, `embed-recipes.json` and `ask-agent.json`, pick the credentials in their nodes, and publish all three.
 - Terraform gives the API `N8N_URL` (the n8n Cloud address) and the same `EMBED_WEBHOOK_SECRET` and `ASK_WEBHOOK_SECRET` that are typed into n8n's credentials.
+- **Known provider bug (found in 9.3):** `render-oss/render` 1.9.2 can't update a free web service (issue #80: it always sends `maintenance_mode`, which Render refuses on the free plan). Creating works. Until a fixed release, a change to the API's settings is written in `main.tf` and typed into the Render dashboard with the same value, so `terraform plan` stays clean. Updating the database works (checked in 9.3).
 - `n8n-mcp` in `.mcp.json` points at the cloud instance's MCP address instead of `localhost:5678`.
 - If the trial ends before grading is over, the user pays for a month. If n8n Cloud can't be used at all, the live `N8N_URL` stays empty, the live "Ask" shows keyword results without an answer, and the full "Ask" is shown locally.
 
@@ -191,8 +195,8 @@ Three workflows, each exported to `n8n/`.
 - `DATABASE_URL`, `CORS_ORIGINS` (1.3)
 - `JWT_SECRET` (3.1)
 - `INGEST_API_KEY` (5.1)
-- `BACKEND_URL`, `IMPORT_WEBHOOK_SECRET`: read by the local n8n (5.1); on n8n Cloud the address is written into the workflows and the secrets are credentials (9.3)
+- `IMPORT_WEBHOOK_SECRET` (5.1): sent by whoever calls the import webhook; n8n has the same value in a credential (9.3). `BACKEND_URL` was removed in 9.3: the address is written into the workflows
 - `MCP_EMAIL`, `MCP_PASSWORD`, `API_URL` (7.1)
-- `EMBED_WEBHOOK_SECRET`: read by n8n and the backend (8.2)
+- `EMBED_WEBHOOK_SECRET`: read by the backend (8.2); n8n has the same value in a credential (9.3)
 - `N8N_URL` (8.2): where the backend finds n8n; empty means no embed call and the keyword-only "Ask"
-- `ASK_WEBHOOK_SECRET`: read by n8n and the backend (8.3)
+- `ASK_WEBHOOK_SECRET`: read by the backend (8.3); n8n has the same value in a credential (9.3)

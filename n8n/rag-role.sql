@@ -22,3 +22,8 @@ GRANT SELECT ON recipes, tags, recipe_tags TO n8n_rag;
 
 -- Writing: only the embedding column. No INSERT, DELETE or other columns.
 GRANT UPDATE (embedding) ON recipes TO n8n_rag;
+
+-- Limits (step 9.3): on Render the database is reachable from all of n8n Cloud, so a stolen
+-- login can't use up the free database's connections or tie it up with a long query.
+ALTER ROLE n8n_rag CONNECTION LIMIT 5;
+ALTER ROLE n8n_rag SET statement_timeout = '10s';

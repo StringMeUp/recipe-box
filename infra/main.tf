@@ -6,6 +6,22 @@ locals {
   region   = "frankfurt"
   repo_url = "https://github.com/StringMeUp/recipe-box"
   branch   = "main"
+
+  # n8n Cloud (step 9.3). Not secret, so written here.
+  n8n_url = "https://recipeboxsam.app.n8n.cloud"
+
+  # n8n Cloud's outbound addresses, from docs.n8n.io/manage-cloud/cloud-ip (26 Dec 2026). Every
+  # n8n Cloud customer shares them: an accepted risk, see specs/tech-stack.md "Access". They
+  # rarely change; if n8n starts being refused by the database, compare this list with the page.
+  n8n_cloud_cidrs = [
+    "4.165.103.112/28", "4.182.64.64/28", "4.184.78.240/28", "9.223.34.48/28",
+    "20.52.126.0/28", "20.79.32.32/28", "20.218.174.0/28", "20.218.238.112/28",
+    "20.240.52.208/28", "20.240.204.176/28", "51.107.180.112/28", "51.116.119.64/28",
+    "4.182.88.118/32", "4.182.111.50/32", "4.182.128.108/32", "4.182.129.20/32",
+    "4.182.190.144/32", "4.182.191.184/32", "4.182.212.136/32", "72.144.69.38/32",
+    "72.144.83.147/32", "72.144.111.50/32", "72.144.128.145/32", "98.67.233.91/32",
+    "98.67.233.200/32", "98.67.244.108/32",
+  ]
 }
 
 # --- Secrets, generated once and kept in the local state --------------------------------
@@ -47,15 +63,13 @@ resource "render_postgres" "db" {
   database_name = "recipes"
   database_user = "app"
 
-  # Only the listed addresses reach the database from outside Render (psql and DataGrip from the
-  # Mac now, n8n Cloud in 9.3); everyone else is refused before the password. The API is not
-  # affected: it uses Render's private network.
-  ip_allow_list = [
-    for cidr in var.db_allowed_cidrs : {
-      cidr_block  = cidr
-      description = "allowed"
-    }
-  ]
+  # Only the listed addresses reach the database from outside Render: yours (psql and DataGrip)
+  # and n8n Cloud's, for the n8n_rag role; everyone else is refused before the password. The API
+  # is not affected: it uses Render's private network.
+  ip_allow_list = concat(
+    [for cidr in var.db_allowed_cidrs : { cidr_block = cidr, description = "allowed" }],
+    [for cidr in local.n8n_cloud_cidrs : { cidr_block = cidr, description = "n8n Cloud" }],
+  )
 
   # The project in Render's dashboard owns this; Terraform leaves it as it is.
   lifecycle {
@@ -87,8 +101,8 @@ resource "render_web_service" "api" {
     }
   }
 
-  # CORS_ORIGINS comes from the env group below. N8N_URL is left out until 9.3: empty means
-  # no embed call after saving, and "Ask" shows keyword results without an answer.
+  # CORS_ORIGINS comes from the env group below. The two webhook secrets are also typed into
+  # n8n Cloud's credentials (step 9.3).
   env_vars = {
     PYTHON_VERSION       = { value = "3.13.18" }
     DATABASE_URL         = { value = render_postgres.db.connection_info.internal_connection_string }
@@ -96,6 +110,7 @@ resource "render_web_service" "api" {
     INGEST_API_KEY       = { value = random_password.ingest_api_key.result }
     EMBED_WEBHOOK_SECRET = { value = random_password.embed_webhook_secret.result }
     ASK_WEBHOOK_SECRET   = { value = random_password.ask_webhook_secret.result }
+    N8N_URL              = { value = local.n8n_url }
   }
 
   # The project in Render's dashboard owns this; Terraform leaves it as it is.

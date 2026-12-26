@@ -36,6 +36,16 @@ def test_the_script_can_run_twice(db):
     assert db.scalar(text("SELECT rolcanlogin FROM pg_roles WHERE rolname = 'n8n_rag'")) is True
 
 
+def test_the_role_has_a_connection_limit_and_a_statement_timeout(db):
+    db.execute(text(SCRIPT.read_text()))
+
+    limit, settings = db.execute(
+        text("SELECT rolconnlimit, rolconfig FROM pg_roles WHERE rolname = 'n8n_rag'")
+    ).one()
+    assert limit == 5
+    assert "statement_timeout=10s" in settings
+
+
 def test_n8n_can_read_recipes_and_their_tags(as_n8n):
     as_n8n.execute(
         text(
