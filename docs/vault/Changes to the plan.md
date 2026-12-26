@@ -3,7 +3,7 @@
 Every change to dates or architecture since the first roadmap, oldest first.
 
 ## Dates
-- **23 Dec:** the first plan had 20 steps, done by Sat 2 January. Now 34 steps; the hard limit is the course deadline, Sun 10 January.
+- **23 Dec:** the first plan had 20 steps, done by Sat 2 January. Now 33 steps (34 before 10.5 and 10.6 were merged); the hard limit is the course deadline, Sun 10 January.
 - **23–25 Dec:** most steps were finished days before their planned day: Phases 1–7 by 24 Dec, Phase 8 on 25 Dec (planned 31 Dec). The roadmap keeps the planned days.
 - **25 Dec:** 10.1 and 10.2 were done before Phase 9, so the site went live with the new design.
 - **25 Dec:** the steps left (9.1–9.6, 10.3–10.6) got no fixed day; they're done in order.
@@ -18,6 +18,8 @@ Every change to dates or architecture since the first roadmap, oldest first.
 - **25 Dec:** a small fix outside the roadmap (PR #30): an unfavorited recipe leaves "My favorites" at once, which changed a 6.3 decision.
 - **26 Dec:** 9.4 Rate limits added; Deploy from CI became 9.5, Remote MCP 9.6.
 - **26 Dec:** 10.3 added for a bug the live UI check found; the old 10.3–10.5 became 10.4–10.6.
+- **26 Dec:** 10.5 (README, docs and demo) and 10.6 (final requirements check) merged into one step, 10.5, because little was left. Both are Phase 10, and the course only forbids merging phases. Now 33 steps.
+- **26 Dec:** the recorded backup of the demo was dropped: the course doesn't ask for one. The demo script stays.
 
 ## Architecture
 - **25 Dec:** "Ask" re-planned as hybrid RAG run by n8n, with Claude in n8n's AI Agent node instead of the `anthropic` SDK in the backend. See [[RAG run by n8n]].
