@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 9.4 (rate limits). Postgres, n8n, the FastAPI backend and the React frontend run locally, and the app is live on Render with its workflows on n8n Cloud (see "Live app"). The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes (the search updates as you type) and open a recipe page, in a redesigned look that also works on a phone. A recipe page plays the recipe's YouTube video and links to the original recipe when it has them. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit. On the "Ask" page, a logged-in user asks a question and gets a short answer from Claude, written by a second n8n workflow from the recipes it finds by meaning and by words, with links to them; when n8n or Claude is unavailable, the page shows the recipes a keyword search finds. Login, register and Ask are rate-limited. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 9.5 (deploy from CI). Every merge to `main` is tested and then deployed to Render by GitHub Actions. Postgres, n8n, the FastAPI backend and the React frontend run locally, and the app is live on Render with its workflows on n8n Cloud (see "Live app"). The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes (the search updates as you type) and open a recipe page, in a redesigned look that also works on a phone. A recipe page plays the recipe's YouTube video and links to the original recipe when it has them. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit. On the "Ask" page, a logged-in user asks a question and gets a short answer from Claude, written by a second n8n workflow from the recipes it finds by meaning and by words, with links to them; when n8n or Claude is unavailable, the page shows the recipes a keyword search finds. Login, register and Ask are rate-limited. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -96,7 +96,7 @@ frontend/    React app and Vitest tests                             (from step 1
 n8n/         the exported workflows: import (5.1), embed (8.2), ask (8.3); n8n's database role (8.2)
 infra/       Terraform for Render                                   (step 9.2)
 specs/       mission, tech stack, roadmap, and one folder per step
-.github/     CI workflow; the deploy workflow comes in step 9.2
+.github/     CI workflow (tests, and the deploy after a merge) and the deploy script (step 9.5)
 CLAUDE.md    rules for the coding agent
 ```
 
@@ -364,7 +364,7 @@ cd frontend
 npm test
 ```
 
-Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service, and never download the embedding model: the embedding tests use a fake model, and every test gets a fake n8n client that only counts calls. The role tests run `n8n/rag-role.sql` on `recipes_test` and check what `n8n_rag` may do with `SET ROLE`, so they need no password. The hybrid search tests run the query from `n8n/ask-agent.json` as `n8n_rag`, with small hand-made vectors whose similarities are known exactly. The MCP tests call each tool through the MCP SDK's in-memory client, with the server's `httpx` client swapped for the test app, so no server or port is needed. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 with pgvector that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`. The result shows on the pull request as a green tick or a red cross.
+Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service, and never download the embedding model: the embedding tests use a fake model, and every test gets a fake n8n client that only counts calls. The role tests run `n8n/rag-role.sql` on `recipes_test` and check what `n8n_rag` may do with `SET ROLE`, so they need no password. The hybrid search tests run the query from `n8n/ask-agent.json` as `n8n_rag`, with small hand-made vectors whose similarities are known exactly. The MCP tests call each tool through the MCP SDK's in-memory client, with the server's `httpx` client swapped for the test app, so no server or port is needed. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 with pgvector that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`; the scripts job runs `shellcheck` and `.github/scripts/deploy_test.sh`, which tests the deploy script with a fake `curl`. The result shows on the pull request as a green tick or a red cross. After a merge to `main`, a fourth job deploys (see "Deploy to Render").
 
 ## UI check
 
@@ -413,7 +413,30 @@ for i in $(seq 11); do curl -s -o /dev/null -w '%{http_code} ' -X POST localhost
 
 ## Deploy to Render
 
-Terraform in `infra/` creates the database, the API and the static site on Render's free plan, in Frankfurt (step 9.2). Terraform generates the app's secrets (`JWT_SECRET`, `INGEST_API_KEY`, the three webhook secrets) and keeps them in the local state, which is never committed. Render's own auto-deploy is off: until step 9.5, deploy a new `main` with **Manual Deploy** in the Render dashboard.
+Terraform in `infra/` creates the database, the API and the static site on Render's free plan, in Frankfurt (step 9.2). Terraform generates the app's secrets (`JWT_SECRET`, `INGEST_API_KEY`, the three webhook secrets) and keeps them in the local state, which is never committed. Render's own auto-deploy is off. GitHub Actions deploys instead (step 9.5), so nothing untested goes live.
+
+### Deploys from CI (step 9.5)
+
+On every merge to `main`, after the backend, frontend and scripts jobs pass, the `deploy` job in `.github/workflows/ci.yml` runs `.github/scripts/deploy.sh`:
+
+1. It calls the API's and the site's Render deploy hooks with `&ref=<commit>`, so Render builds exactly the commit that was tested.
+2. It asks Render's API every 15 seconds until both deploys are `live` (up to 20 minutes). A failed or cancelled deploy fails the job; Render keeps the last live version running.
+3. It calls `GET /api/health` until it answers `200` (up to 5 minutes, while the free API wakes up).
+
+Pull requests are only tested, never deployed. Watch a deploy under the repository's **Actions** tab; a red `deploy` job says which step failed. If Render was busy with another deploy, the job says so: re-run it with **Re-run failed jobs**.
+
+It needs three GitHub Actions secrets, set once with `gh` (each command asks for the value and doesn't show it):
+
+```bash
+gh secret set RENDER_API_DEPLOY_HOOK --repo StringMeUp/recipe-box   # Render → API → Settings → Deploy Hook
+gh secret set RENDER_SITE_DEPLOY_HOOK --repo StringMeUp/recipe-box  # Render → static site → Settings → Deploy Hook
+gh secret set CI_RENDER_API_KEY --repo StringMeUp/recipe-box        # see below
+gh secret list --repo StringMeUp/recipe-box                         # names only
+```
+
+`CI_RENDER_API_KEY` is a Render API key (Account Settings → API Keys) scoped to this workspace with only **Deploys → Deployment information: Read**: it can see deploy status and nothing else. Starting a deploy needs no key, because each hook URL is its own secret. GitHub doesn't allow secret names that start with `GITHUB_`.
+
+**Manual Deploy** in the Render dashboard still works as a fallback, for example when GitHub Actions is down.
 
 **Once:**
 

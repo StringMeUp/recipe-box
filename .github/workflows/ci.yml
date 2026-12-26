@@ -1,4 +1,5 @@
 # Runs the tests on GitHub's machines for every pull request and every push to main.
+# On a push to main (a merge) it then deploys that commit to Render (step 9.5).
 name: CI
 
 on:
@@ -10,9 +11,10 @@ permissions:
   contents: read
 
 # A new push to the same pull request cancels the run that's still going.
+# On main a new run waits instead, so a deploy is never cut off halfway.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:
@@ -74,3 +76,28 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+  # The deploy script and its test (step 9.5). shellcheck is preinstalled on GitHub's Ubuntu machines.
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: shellcheck .github/scripts/*.sh
+      - run: bash .github/scripts/deploy_test.sh
+
+  # Only after a merge to main, and only when every test job passed.
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, frontend, scripts]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - run: bash .github/scripts/deploy.sh
+        env:
+          API_DEPLOY_HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK }}
+          SITE_DEPLOY_HOOK: ${{ secrets.RENDER_SITE_DEPLOY_HOOK }}
+          RENDER_API_KEY: ${{ secrets.CI_RENDER_API_KEY }}
+          COMMIT: ${{ github.sha }}
+          # Not secret: the live API's address, as in the README.
+          API_URL: https://recipe-box-api-ahnr.onrender.com
