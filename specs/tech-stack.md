@@ -13,7 +13,7 @@ Don't add, swap or remove tools without changing this file first, with the user'
 - **Embeddings:** `fastembed` in the backend with `nomic-ai/nomic-embed-text-v1.5-Q`: nomic-embed-text v1.5, open source (Apache 2.0), 768 dimensions, quantized, about 130 MB. The model is downloaded at build time, never at request time (step 8.1). No Ollama, and no `pgvector` Python package: the backend never reads vectors, and the migration uses plain SQL.
 - **AI answers:** Claude, called by n8n's AI Agent node through its Anthropic Chat Model node, with the key stored as an n8n credential (step 8.3). The model is picked in that node (`claude-haiku-5-5`, chosen in 8.3: a few sentences from 5 given recipes need no larger model, and it's faster and about 40 times cheaper than Opus). The backend has no Claude key and no `anthropic` SDK.
 - **AI access:** MCP Python SDK (`mcp`) and `httpx`: a local stdio server (step 7.1), and the same tools over streamable HTTP, served by the live API (step 9.6)
-- **Notes:** an Obsidian MCP server, a tool for Claude Code only, so the agent can read and write notes in an Obsidian vault; the server and the vault are picked in step 10.4
+- **Notes:** an Obsidian MCP server, a tool for Claude Code only, so the agent can read and write notes in an Obsidian vault. Chosen in step 10.4: MCPVault (`@bitbonsai/mcpvault` 0.20.0, third-party, run with `npx`), which edits the vault's Markdown files directly, so Obsidian doesn't need to run. The vault is `docs/vault/`, committed: one note per finished step, the decisions, the changes to the plan and the demo script draft. `specs/` stays the source of truth
 - **Not used:** OpenRouter (the course's examples use it). Our answers come from Claude through an n8n credential, and the embeddings from the backend's own model, so no other AI gateway is needed.
 - **UI check:** Playwright MCP (`@playwright/mcp` 0.0.88, run with `npx`), a local tool for Claude Code only, used by the `/ui-check` skill (step 6.2)
 - **Deployment:** Render free plan for Postgres, the API and the static site, managed by Terraform; n8n on n8n Cloud (14-day trial, which covers the submission on Sun 10 January; the user pays for a month before the exam if needed)
@@ -26,7 +26,7 @@ backend/app/{main,config,database,mcp_server}.py
 backend/app/{models,schemas,routers,services}/
 backend/alembic/   backend/tests/   backend/scripts/   backend/requirements.txt
 frontend/src/{components,pages}/   frontend/src/services/api.js
-n8n/   infra/   specs/   .github/workflows/
+n8n/   infra/   specs/   docs/vault/   .github/workflows/
 ```
 
 - Routers stay thin and rules live in `services/`.

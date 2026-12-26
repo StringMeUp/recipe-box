@@ -15,5 +15,5 @@ Before the commit:
 - [x] Roadmap: 9.6 ✅, Phase 9 ✅
 
 After you merge (CI deploys):
-- [ ] From Claude Code, `recipe-box-live` searches and reads a live recipe without a token
-- [ ] With `RECIPE_BOX_TOKEN` set, it adds a recipe that shows on the live site; you delete it there afterwards
+- [x] From Claude Code, `recipe-box-live` searches and reads a live recipe without a token (26 Dec: "egg" → 11 results, recipe 25)
+- [x] With `RECIPE_BOX_TOKEN` set, it adds a recipe that shows on the live site; you delete it there afterwards (26 Dec: recipe 26 "MCP test toast", `is_mine` true)

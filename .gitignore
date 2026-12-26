@@ -41,3 +41,6 @@ crash.log
 
 # Embedding model, downloaded by scripts/download_model.py (8.1)
 backend/.models/
+
+# Obsidian settings for the notes vault (step 10.4)
+docs/vault/.obsidian/
