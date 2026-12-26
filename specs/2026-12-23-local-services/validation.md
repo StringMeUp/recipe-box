@@ -20,6 +20,6 @@ docker compose down -v && docker compose up -d --wait
 - [x] `select 1` answers `1`
 - [x] The database list is `recipes` and `recipes_test`
 - [x] `/healthz` answers `{"status":"ok"}`
-- [ ] Both restarts end healthy, and after `down -v` the database list is again `recipes` and `recipes_test`
+- [x] Both restarts end healthy, and after `down -v` the database list is again `recipes` and `recipes_test` (ticked in 10.5, run in a fresh clone)
 - [x] http://localhost:5678 opens n8n's owner setup page
-- [ ] The README quick start, followed from a fresh clone, gives the same result
+- [x] The README quick start, followed from a fresh clone, gives the same result (ticked in 10.5: services, migrations, backend, 303 + 83 tests, dev server)

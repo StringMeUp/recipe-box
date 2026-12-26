@@ -4,10 +4,27 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 10.4 (Obsidian MCP). Claude Code keeps short project notes in an Obsidian vault, `docs/vault` (see "Obsidian notes"). Every merge to `main` is tested and then deployed to Render by GitHub Actions. Postgres, n8n, the FastAPI backend and the React frontend run locally, and the app is live on Render with its workflows on n8n Cloud (see "Live app"). The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes (the search updates as you type) and open a recipe page, in a redesigned look that also works on a phone. A recipe page plays the recipe's YouTube video and links to the original recipe when it has them. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server, on your Mac or against the live API at `/mcp`. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit. On the "Ask" page, a logged-in user asks a question and gets a short answer from Claude, written by a second n8n workflow from the recipes it finds by meaning and by words, with links to them; when n8n or Claude is unavailable, the page shows the recipes a keyword search finds. Login, register and Ask are rate-limited. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** finished. All 33 steps of the [roadmap](specs/roadmap.md) are done and merged. Every merge to `main` is tested and deployed to Render by GitHub Actions. [final-check.md](specs/2026-12-26-readme-demo-final-check/final-check.md) checks each item in the course's "Requirements and Grading" against the live app and this repository.
+
+## For the professor
+
+| What | Where |
+|---|---|
+| Live site | https://recipe-box-sam.onrender.com (free plan: the first request after a pause takes about a minute) |
+| Live API | https://recipe-box-api-ahnr.onrender.com: health `/api/health`, interactive docs [`/docs`](https://recipe-box-api-ahnr.onrender.com/docs). See [Live app](#live-app) |
+| Demo | The [demo script](docs/vault/Demo%20script.md): a 10-minute walk through every part |
+| Database | PostgreSQL 17 + pgvector on Render, reachable only by the API, n8n Cloud and the author's IP. Tables in [Data model](#data-model), migrations in `backend/alembic/versions/`, locally `docker compose exec postgres psql -U app -d recipes` |
+| n8n | Three workflows on n8n Cloud (daily import, Embed recipes, Ask agent), exported to `n8n/`. See [n8n Cloud](#n8n-cloud-step-93) and, locally, [Daily import with n8n](#daily-import-with-n8n) |
+| MCP server | Remote: `https://recipe-box-api-ahnr.onrender.com/mcp`, see [Remote MCP server](#remote-mcp-server). Local over stdio: [MCP server](#mcp-server) |
+| Ask (RAG) | Log in on the live site → "Ask". See [How it works](#how-it-works) |
+| Run it locally | [Run it locally](#run-it-locally); everything at once with [`run.sh`](#everything-at-once) |
+| Tests | [Tests](#tests): `pytest` and `npm test`, run by CI on every pull request |
+| Infrastructure | Terraform in `infra/`, see [Deploy to Render](#deploy-to-render); CI/CD in `.github/workflows/ci.yml` |
+| Process | [specs/](specs/) (constitution plus one spec folder per step), the [pull requests](https://github.com/StringMeUp/recipe-box/pulls?q=is%3Apr+is%3Amerged), and the project notes in [docs/vault](docs/vault/Home.md) |
 
 ## Contents
 
+- [For the professor](#for-the-professor)
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Tech stack](#tech-stack)
@@ -152,6 +169,8 @@ Stop and reset:
 docker compose down      # stops the services, keeps the data
 docker compose down -v   # also deletes the data, including n8n's owner account
 ```
+
+`docker-compose.yml` fixes the project name to `recipe-box`, so a second clone on the same machine would use the same containers and data, and its `down -v` would delete them. For a separate copy, add `-p <another-name>` to every `docker compose` command there.
 
 `recipes_test` is created by `docker/postgres/init/01-create-test-db.sql`, which Postgres runs only on the first start of an empty volume. If it's missing, run `docker compose down -v` once.
 
@@ -553,7 +572,7 @@ This project uses **spec-driven development**. The constitution in `specs/` is t
 
 - [specs/mission.md](specs/mission.md): what the app does, for whom, and what's out of scope
 - [specs/tech-stack.md](specs/tech-stack.md): tools, data model, API, access rules, n8n and deployment
-- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 34 steps
+- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 33 steps
 
 Every step follows the same loop:
 
@@ -577,6 +596,6 @@ The code is written with Claude Code, following the rules in [CLAUDE.md](CLAUDE.
 | 7. MCP server | 7.1 | 30 Dec |
 | 8. RAG ("Ask") | 8.1–8.4 | 31 Dec |
 | 9. Deployment and CI/CD | 9.1–9.6 | from 25 Dec, in order |
-| 10. Final polish | 10.1–10.6 | from 25 Dec, in order |
+| 10. Final polish | 10.1–10.5 | from 25 Dec, in order |
 
-The course deadline, Sun 10 January, is the hard limit. Progress is tracked with ✅ in [specs/roadmap.md](specs/roadmap.md).
+All phases are done (✅ in [specs/roadmap.md](specs/roadmap.md)), ahead of the course deadline, Sun 10 January.

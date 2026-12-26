@@ -1,8 +1,8 @@
 # Roadmap
 
-Ten phases, as set by the course's "Requirements and Grading", split into 34 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
+Ten phases, as set by the course's "Requirements and Grading", split into 33 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
 
-A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. Phases 1–8, 10.1 and 10.2 kept their planned days. The steps left after the re-plan on 25 Dec (9.1–9.6 and 10.3–10.6) have no fixed day: they're done in order, in about three days. The course deadline, Sun 10 January, is the hard limit.
+A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. Phases 1–8, 10.1 and 10.2 kept their planned days. The steps left after the re-plan on 25 Dec (9.1–9.6 and 10.3–10.5) have no fixed day: they're done in order, in about three days. The course deadline, Sun 10 January, is the hard limit.
 
 Automation comes before the core frontend, the other way round from the course's list. Until the import exists the database has no recipes, so the list page would have nothing to show and its search, tag filter and "Load more" couldn't be tried by hand. The course's Phase 5 is Phase 6 here, and its Phase 6 is Phase 5.
 
@@ -147,10 +147,10 @@ Done when Terraform creates the hosting on Render, the workflows run on n8n Clou
 - The same three tools over streamable HTTP, served by the API (for example at `/mcp`), so an assistant can use the live app without cloning the repository
 - Tests through an MCP client over HTTP; README steps for adding it to Claude Code; a check from Claude Code against the live API
 
-## Phase 10: Final polish
+## Phase 10: Final polish ✅
 Done when the app has its new design, recipes show their videos, the Obsidian MCP works, the README tells the professor how to reach every part, all checks are green, and there are no known bugs.
 
-Re-planned on 25 Dec: the UI got a redesign and a better search, and recipes got videos and source links. 10.1 and 10.2 ran before Phase 9, out of order, so the site goes live with the new design. Until the first `terraform apply` only the local database exists, so no live data needs a backfill: in 10.2 the local recipes are deleted after the migration and imported again. A second re-plan on 25 Dec added the Obsidian MCP, the docs and the final check (now 10.4–10.6). On 26 Dec, 10.3 was added for a bug the live UI check found, and done before 9.6, out of order like 10.1 and 10.2.
+Re-planned on 25 Dec: the UI got a redesign and a better search, and recipes got videos and source links. 10.1 and 10.2 ran before Phase 9, out of order, so the site goes live with the new design. Until the first `terraform apply` only the local database exists, so no live data needs a backfill: in 10.2 the local recipes are deleted after the migration and imported again. A second re-plan on 25 Dec added the Obsidian MCP, the docs and the final check (later 10.4–10.6). On 26 Dec, 10.3 was added for a bug the live UI check found, and done before 9.6, out of order like 10.1 and 10.2. Also on 26 Dec, the docs (10.5) and the final check (10.6) were merged into one step, 10.5, because little was left: both are Phase 10, and the course only forbids merging two phases.
 
 ### 10.1 Redesign and search fixes (Sat 26 Dec) ✅
 - A new look for every page in the style of large recipe sites (big photos, a search box at the top, tag chips, clean cards), with our own colours and name: a header with a logo, the current page marked and a menu on phones; a recipe page with a photo on top, ingredients beside the steps on desktop
@@ -172,11 +172,9 @@ Re-planned on 25 Dec: the UI got a redesign and a better search, and recipes got
 - An Obsidian MCP server added for Claude Code; the server, the vault and what Claude writes there are decided in the spec
 - README steps and a check that Claude Code reads and writes a note
 
-### 10.5 README, docs and demo
+### 10.5 README, demo and final check ✅
 - The README tells the professor how to reach the live frontend, the API and its docs, the database, n8n Cloud and the remote MCP server, how to run it locally and how to run the tests
-- Phone and desktop check, a demo script and a recorded backup of the demo
-
-### 10.6 Final requirements check
+- Phone and desktop check and a demo script (no recording: on 26 Dec the user dropped it, since the course doesn't ask for one)
 - Every item in the course's "Requirements and Grading", phase by phase, checked against the live app and the repository; small gaps fixed, anything bigger reported to the user
 
 ## If time runs short
