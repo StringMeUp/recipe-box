@@ -2,7 +2,7 @@
 
 Ten phases, as set by the course's "Requirements and Grading", split into 32 small steps. Each step has its own spec folder, branch and pull request, and never covers two phases. Finish a step, with its tests, before the next one.
 
-A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. Phases 1–8, 10.1 and 10.2 kept their planned days. The steps left after the re-plan on 25 Dec (9.1–9.5 and 10.3–10.5) have no fixed day: they're done in order, in about three days. The course deadline, Sun 10 January, is the hard limit.
+A step gets ✅ when it's done and reviewed. A phase gets ✅ when all its steps are done. Phases 1–8, 10.1 and 10.2 kept their planned days. The steps left after the re-plan on 25 Dec (9.1–9.6 and 10.3–10.5) have no fixed day: they're done in order, in about three days. The course deadline, Sun 10 January, is the hard limit.
 
 Automation comes before the core frontend, the other way round from the course's list. Until the import exists the database has no recipes, so the list page would have nothing to show and its search, tag filter and "Load more" couldn't be tried by hand. The course's Phase 5 is Phase 6 here, and its Phase 6 is Phase 5.
 
@@ -121,7 +121,7 @@ Done when "Ask" answers with sources, through hybrid search (pgvector and full-t
 - Tests with a fake n8n client, for an answer, no match, a failure and a timeout; Vitest tests for the page
 
 ## Phase 9: Deployment and CI/CD
-Done when Terraform creates the hosting on Render, the workflows run on n8n Cloud, CI tests every pull request and deploys every merge, the MCP server works against the live app, and the live URL works. Re-planned on 25 Dec: Render hosts Postgres, the API and the static site; n8n runs on n8n Cloud instead of Render (see `tech-stack.md`).
+Done when Terraform creates the hosting on Render, the workflows run on n8n Cloud, the live API limits login, register and Ask, CI tests every pull request and deploys every merge, the MCP server works against the live app, and the live URL works. Re-planned on 25 Dec: Render hosts Postgres, the API and the static site; n8n runs on n8n Cloud instead of Render (see `tech-stack.md`).
 
 ### 9.1 Preparation and re-plan ✅
 - gitleaks over the git history and the working tree; rotation steps for anything found
@@ -136,10 +136,14 @@ Done when Terraform creates the hosting on Render, the workflows run on n8n Clou
 - The `n8n_rag` role on the Render database; the user creates the credentials in n8n Cloud, imports the workflows and publishes them; the API's `N8N_URL` points there
 - The daily import runs on n8n's schedule; "Ask" answers with sources on the live site; `n8n-mcp` in `.mcp.json` points at the cloud instance
 
-### 9.4 Deploy from CI
+### 9.4 Rate limits ✅
+- Added on 26 Dec: login and register limited per IP, Ask per user, in memory with no new library; `429` with `Retry-After` and a message the pages show
+- Backend tests for the limiter, the client IP and the three endpoints; frontend tests for the message
+
+### 9.5 Deploy from CI
 - On a merge to `main`: tests, the Render deploy hooks, a wait until live, then a check of `/api/health`
 
-### 9.5 Remote MCP server
+### 9.6 Remote MCP server
 - The same three tools over streamable HTTP, served by the API (for example at `/mcp`), so an assistant can use the live app without cloning the repository
 - Tests through an MCP client over HTTP; README steps for adding it to Claude Code; a check from Claude Code against the live API
 
@@ -173,4 +177,4 @@ Re-planned on 25 Dec: the UI got a redesign and a better search, and recipes got
 
 ## If time runs short
 
-Every phase earns points, so none is cut. Deployment (9.2–9.4) comes first, since everything after it needs the live app. If n8n Cloud can't be used, the live `N8N_URL` stays empty: the live "Ask" shows keyword results without an answer, and the full "Ask" is shown locally. If the n8n trial ends before grading is over, the user pays for a month. If a step slips by more than a day, book a consultation with the professor early.
+Every phase earns points, so none is cut. Deployment (9.2–9.5) comes first, since everything after it needs the live app. If n8n Cloud can't be used, the live `N8N_URL` stays empty: the live "Ask" shows keyword results without an answer, and the full "Ask" is shown locally. If the n8n trial ends before grading is over, the user pays for a month. If a step slips by more than a day, book a consultation with the professor early.

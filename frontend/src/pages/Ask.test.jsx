@@ -137,6 +137,16 @@ describe('Ask page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server.')
   })
 
+  it('shows the rate limit message after too many questions', async () => {
+    const message = "You've asked a lot of questions. Please try again later."
+    ask.mockRejectedValue(new ApiError(429, message))
+    renderAsk()
+
+    askQuestion('something warm')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+  })
+
   it('checks the length before sending', () => {
     renderAsk()
 
