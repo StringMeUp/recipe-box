@@ -1,3 +1,8 @@
 # Copy to terraform.tfvars (git ignores it) and put in your own IP: curl -s https://api.ipify.org
 # When your IP changes, update it here and run terraform -chdir=infra apply.
 db_allowed_cidrs = ["203.0.113.7/32"]
+
+jwt_secret           = ""
+ingest_api_key       = ""
+embed_webhook_secret = ""
+ask_webhook_secret   = ""

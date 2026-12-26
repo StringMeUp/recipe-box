@@ -1,0 +1,14 @@
+# Secret scanning (step 10.6). Keeps gitleaks' default rules and allows only two known harmless
+# patterns, so a normal scan says "no leaks found" and any real finding stands out.
+# Run: docker run --rm -v "$PWD":/repo zricethezav/gitleaks:latest git /repo --config /repo/.gitleaks.toml
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Local example values from .env.example (local-...) and the $TOKEN shell variable in README examples"
+regexTarget = "line"
+regexes = [
+  '''local-[a-z-]+''',
+  '''Bearer \$TOKEN''',
+]

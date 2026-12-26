@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** finished. All 33 steps of the [roadmap](specs/roadmap.md) are done and merged. Every merge to `main` is tested and deployed to Render by GitHub Actions. [final-check.md](specs/2026-12-26-readme-demo-final-check/final-check.md) checks each item in the course's "Requirements and Grading" against the live app and this repository.
+> **Status:** finished. All 34 steps of the [roadmap](specs/roadmap.md) are done and merged. Every merge to `main` is tested and deployed to Render by GitHub Actions. [final-check.md](specs/2026-12-26-readme-demo-final-check/final-check.md) checks each item in the course's "Requirements and Grading" against the live app and this repository.
 
 ## For the professor
 
@@ -388,6 +388,14 @@ npm test
 
 Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service, and never download the embedding model: the embedding tests use a fake model, and every test gets a fake n8n client that only counts calls. The role tests run `n8n/rag-role.sql` on `recipes_test` and check what `n8n_rag` may do with `SET ROLE`, so they need no password. The hybrid search tests run the query from `n8n/ask-agent.json` as `n8n_rag`, with small hand-made vectors whose similarities are known exactly. The MCP tests call each tool through the MCP SDK's in-memory client, with the server's `httpx` client swapped for one that calls the test app in process; the remote MCP tests use the SDK's real HTTP client against `/mcp` the same way, so no server or port is needed. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 with pgvector that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`; the scripts job runs `shellcheck` and `.github/scripts/deploy_test.sh`, which tests the deploy script with a fake `curl`. The result shows on the pull request as a green tick or a red cross. After a merge to `main`, a fourth job deploys (see "Deploy to Render").
 
+### Secret scan
+
+`.gitleaks.toml` keeps [gitleaks](https://github.com/gitleaks/gitleaks)' default rules and allows only two known harmless patterns: the local example values from `.env.example` (`local-…`) and `$TOKEN` in the README's examples. Scan the git history (it never reads git-ignored files such as `.env`, `terraform.tfvars` or the state):
+
+```bash
+docker run --rm -v "$PWD":/repo zricethezav/gitleaks:latest git /repo --config /repo/.gitleaks.toml   # no leaks found
+```
+
 ## UI check
 
 Before every hand-over that touches the app, Claude Code runs `/ui-check` (`.claude/skills/ui-check/SKILL.md`). It starts the app if needed, then drives a visible Chromium window, so you can watch it, through Playwright MCP (`.mcp.json`, `@playwright/mcp` pinned to 0.0.88): it opens every page, registers a throwaway `ui-check-…@example.com` user, logs in and out, tries the step's new flow, reads console errors and failed requests, and takes desktop (1280×800) and phone (390×844) screenshots into `.playwright-mcp/` (git-ignored). It reports each page as ok or broken and changes no code.
@@ -460,7 +468,7 @@ for i in $(seq 11); do curl -s -o /dev/null -w '%{http_code} ' -X POST localhost
 
 ## Deploy to Render
 
-Terraform in `infra/` creates the database, the API and the static site on Render's free plan, in Frankfurt (step 9.2). Terraform generates the app's secrets (`JWT_SECRET`, `INGEST_API_KEY`, the three webhook secrets) and keeps them in the local state, which is never committed. Render's own auto-deploy is off. GitHub Actions deploys instead (step 9.5), so nothing untested goes live.
+Terraform in `infra/` creates the database, the API and the static site on Render's free plan, in Frankfurt (step 9.2). The app's secrets (`JWT_SECRET`, `INGEST_API_KEY` and the embed and ask webhook secrets) come from `infra/terraform.tfvars`, which git ignores; you make them yourself and keep them in a password manager. Terraform generated them until 26 Dec, when they were rotated (see "Rotating secrets" below). Render's own auto-deploy is off. GitHub Actions deploys instead (step 9.5), so nothing untested goes live.
 
 ### Deploys from CI (step 9.5)
 
@@ -502,6 +510,7 @@ gh secret list --repo StringMeUp/recipe-box                         # names only
    cp infra/terraform.tfvars.example infra/terraform.tfvars
    curl -s https://api.ipify.org      # your IP; put it in infra/terraform.tfvars as "<ip>/32"
    ```
+   In the same file, give each of `jwt_secret`, `ingest_api_key`, `embed_webhook_secret` and `ask_webhook_secret` its own new value from `openssl rand -hex 32`, and save all four in your password manager. Make a fifth the same way for `IMPORT_WEBHOOK_SECRET`: it goes only into n8n Cloud (step 9.3) and your password manager, not into Terraform.
    When your IP changes (DataGrip or psql stop connecting), update that file and run `terraform -chdir=infra apply`. git ignores `terraform.tfvars`.
 
 **First deployment, in two stages,** from the repository root:
@@ -528,7 +537,17 @@ terraform -chdir=infra output
 
 Terraform creates the services outside any Render project. You can move them into one in the dashboard; Terraform ignores which project they're in (`ignore_changes = [environment_id]`).
 
-The API's first build takes a few minutes: it installs the Python packages and downloads the embedding model. Its start command runs `alembic upgrade head` before the server starts. To read a generated secret later: `terraform -chdir=infra output -raw ingest_api_key`. Never commit `infra/terraform.tfstate`; losing it means Terraform no longer knows the services, so keep a private backup.
+The API's first build takes a few minutes: it installs the Python packages and downloads the embedding model. Its start command runs `alembic upgrade head` before the server starts. To read a secret later: `terraform -chdir=infra output -raw ingest_api_key` (or your password manager). Never commit `infra/terraform.tfstate`; losing it means Terraform no longer knows the services, so keep a private backup.
+
+### Rotating secrets
+
+On 26 Dec every secret was rotated out of precaution: during step 10.5 a secret scan run by Claude Code read the git-ignored `.env` and Terraform state by mistake. Nothing was committed or sent anywhere (see `specs/2026-12-26-terraform-after-rotation/`). The order that worked, without losing data:
+
+1. Make new values with `openssl rand -hex 32` and save them in your password manager.
+2. Render → `recipe-box-api` → *Environment*: replace `JWT_SECRET`, `INGEST_API_KEY`, `EMBED_WEBHOOK_SECRET` and `ASK_WEBHOOK_SECRET`, then deploy (*Save, rebuild, and deploy*, or *Manual Deploy*). A new `JWT_SECRET` logs everyone out.
+3. n8n Cloud → *Credentials*: the new values in `Recipe Box ingest key`, `Import webhook secret`, `Embed webhook secret` and `Ask webhook secret`.
+4. Database: Render → `recipe-box-db` → *Credential Rotation* → new default credentials. Put the new **Internal** Database URL into the API's `DATABASE_URL` (keep the start of the old value) and deploy, the new **External** user and password into DataGrip, check the site, then delete the old credential. `n8n_rag` isn't affected.
+5. `infra/terraform.tfvars`: the four new values. Then `terraform -chdir=infra plan` must show no change to any resource. `ignore_changes = [database_user]` keeps the new database user from looking like a reason to replace the database. Only then `terraform -chdir=infra apply`, which only saves the new outputs.
 
 ### n8n Cloud (step 9.3)
 
@@ -548,7 +567,7 @@ The three workflows run on n8n Cloud. Terraform gives the API `N8N_URL` and adds
 3. **Credentials** in n8n Cloud (*Overview* → *Create* → *Credential*), typed in by hand; none goes into a file:
    - `Recipe Box DB (n8n_rag)` (Postgres): the **external** host name and the database name from the Render dashboard (`recipe-box-db` → Connections; n8n Cloud is outside Render; Render adds a suffix to the name, such as `recipes_ez24`), user `n8n_rag`, the password from step 2, SSL **require**
    - `Anthropic`: a new Claude API key just for n8n Cloud, so the local one can be revoked on its own
-   - the four Header Auth credentials from "n8n's credentials" above, with the **live** values: `terraform -chdir=infra output -raw ingest_api_key`, `… import_webhook_secret`, `… embed_webhook_secret` and `… ask_webhook_secret`
+   - the four Header Auth credentials from "n8n's credentials" above, with the **live** values: `terraform -chdir=infra output -raw ingest_api_key`, `… embed_webhook_secret` and `… ask_webhook_secret`, and the import secret from your password manager
 4. **Workflows:** first delete any older copies in n8n Cloud, so you can't publish the wrong one. Then *Import from File…* each of `n8n/import-recipes.json`, `n8n/embed-recipes.json` and `n8n/ask-agent.json` (they already call the live API), check every node's credential, *Save* and *Publish*. n8n may attach the wrong Header Auth credential on import, so check these by name:
 
    | Workflow | *Webhook* node | Backend node |
@@ -572,7 +591,7 @@ This project uses **spec-driven development**. The constitution in `specs/` is t
 
 - [specs/mission.md](specs/mission.md): what the app does, for whom, and what's out of scope
 - [specs/tech-stack.md](specs/tech-stack.md): tools, data model, API, access rules, n8n and deployment
-- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 33 steps
+- [specs/roadmap.md](specs/roadmap.md): the course's 10 phases, split into 34 steps
 
 Every step follows the same loop:
 
@@ -596,6 +615,6 @@ The code is written with Claude Code, following the rules in [CLAUDE.md](CLAUDE.
 | 7. MCP server | 7.1 | 30 Dec |
 | 8. RAG ("Ask") | 8.1–8.4 | 31 Dec |
 | 9. Deployment and CI/CD | 9.1–9.6 | from 25 Dec, in order |
-| 10. Final polish | 10.1–10.5 | from 25 Dec, in order |
+| 10. Final polish | 10.1–10.6 | from 25 Dec, in order |
 
 All phases are done (✅ in [specs/roadmap.md](specs/roadmap.md)), ahead of the course deadline, Sun 10 January.
