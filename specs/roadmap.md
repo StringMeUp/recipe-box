@@ -120,7 +120,7 @@ Done when "Ask" answers with sources, through hybrid search (pgvector and full-t
 - The Ask page: a question box, a loading state, the answer and links to its sources
 - Tests with a fake n8n client, for an answer, no match, a failure and a timeout; Vitest tests for the page
 
-## Phase 9: Deployment and CI/CD
+## Phase 9: Deployment and CI/CD ✅
 Done when Terraform creates the hosting on Render, the workflows run on n8n Cloud, the live API limits login, register and Ask, CI tests every pull request and deploys every merge, the MCP server works against the live app, and the live URL works. Re-planned on 25 Dec: Render hosts Postgres, the API and the static site; n8n runs on n8n Cloud instead of Render (see `tech-stack.md`).
 
 ### 9.1 Preparation and re-plan ✅
@@ -143,7 +143,7 @@ Done when Terraform creates the hosting on Render, the workflows run on n8n Clou
 ### 9.5 Deploy from CI ✅
 - On a merge to `main`: tests, the Render deploy hooks, a wait until live, then a check of `/api/health`
 
-### 9.6 Remote MCP server
+### 9.6 Remote MCP server ✅
 - The same three tools over streamable HTTP, served by the API (for example at `/mcp`), so an assistant can use the live app without cloning the repository
 - Tests through an MCP client over HTTP; README steps for adding it to Claude Code; a check from Claude Code against the live API
 

@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 10.3 (step numbers in imported recipes), after 9.5 (deploy from CI). Every merge to `main` is tested and then deployed to Render by GitHub Actions. Postgres, n8n, the FastAPI backend and the React frontend run locally, and the app is live on Render with its workflows on n8n Cloud (see "Live app"). The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes (the search updates as you type) and open a recipe page, in a redesigned look that also works on a phone. A recipe page plays the recipe's YouTube video and links to the original recipe when it has them. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit. On the "Ask" page, a logged-in user asks a question and gets a short answer from Claude, written by a second n8n workflow from the recipes it finds by meaning and by words, with links to them; when n8n or Claude is unavailable, the page shows the recipes a keyword search finds. Login, register and Ask are rate-limited. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 9.6 (remote MCP server), the last step of Phase 9. Every merge to `main` is tested and then deployed to Render by GitHub Actions. Postgres, n8n, the FastAPI backend and the React frontend run locally, and the app is live on Render with its workflows on n8n Cloud (see "Live app"). The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes (the search updates as you type) and open a recipe page, in a redesigned look that also works on a phone. A recipe page plays the recipe's YouTube video and links to the original recipe when it has them. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server, on your Mac or against the live API at `/mcp`. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit. On the "Ask" page, a logged-in user asks a question and gets a short answer from Claude, written by a second n8n workflow from the recipes it finds by meaning and by words, with links to them; when n8n or Claude is unavailable, the page shows the recipes a keyword search finds. Login, register and Ask are rate-limited. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -44,6 +44,7 @@ Course project for **IT 502 AI-Driven Software Engineering** at International Bu
  n8n: daily import · Embed recipes · Ask agent ──────┴──────────────────┘
         └── TheMealDB                  └── Claude
  MCP server (on your Mac) ──HTTP + login──▶ FastAPI backend
+ Claude Code ──MCP over HTTP + token──▶ /mcp (in the same API)
 ```
 
 - **The backend owns every rule** for users and recipes: validation, who may change what, and duplicate checks. The React app and the MCP server only call the API. n8n imports recipes through the API, and runs the RAG pipeline: it reads recipes and writes only their embeddings, as a database role allowed nothing more.
@@ -364,7 +365,7 @@ cd frontend
 npm test
 ```
 
-Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service, and never download the embedding model: the embedding tests use a fake model, and every test gets a fake n8n client that only counts calls. The role tests run `n8n/rag-role.sql` on `recipes_test` and check what `n8n_rag` may do with `SET ROLE`, so they need no password. The hybrid search tests run the query from `n8n/ask-agent.json` as `n8n_rag`, with small hand-made vectors whose similarities are known exactly. The MCP tests call each tool through the MCP SDK's in-memory client, with the server's `httpx` client swapped for the test app, so no server or port is needed. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 with pgvector that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`; the scripts job runs `shellcheck` and `.github/scripts/deploy_test.sh`, which tests the deploy script with a fake `curl`. The result shows on the pull request as a green tick or a red cross. After a merge to `main`, a fourth job deploys (see "Deploy to Render").
+Backend tests use their own database, `recipes_test`. At the start of every run they migrate it down to empty and back up to the newest migration, so you don't run `alembic` for it yourself; each test's rows are rolled back afterward. They never call n8n, TheMealDB or a real AI service, and never download the embedding model: the embedding tests use a fake model, and every test gets a fake n8n client that only counts calls. The role tests run `n8n/rag-role.sql` on `recipes_test` and check what `n8n_rag` may do with `SET ROLE`, so they need no password. The hybrid search tests run the query from `n8n/ask-agent.json` as `n8n_rag`, with small hand-made vectors whose similarities are known exactly. The MCP tests call each tool through the MCP SDK's in-memory client, with the server's `httpx` client swapped for one that calls the test app in process; the remote MCP tests use the SDK's real HTTP client against `/mcp` the same way, so no server or port is needed. GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub's machines, not yours. The backend job runs `pytest` against a fresh Postgres 17 with pgvector that holds only `recipes_test`; the frontend job runs `npm test` and `npm run build`; the scripts job runs `shellcheck` and `.github/scripts/deploy_test.sh`, which tests the deploy script with a fake `curl`. The result shows on the pull request as a green tick or a red cross. After a merge to `main`, a fourth job deploys (see "Deploy to Render").
 
 ## UI check
 
@@ -374,7 +375,7 @@ It needs Node (for `npx`) and the one-time setup from [Run it locally](#run-it-l
 
 ## MCP server
 
-`backend/app/mcp_server.py` lets an AI assistant such as Claude Code use Recipe Box. It runs on your Mac over stdio (the assistant starts it; no port is opened) and calls the API with `httpx`, so the backend's rules apply to it like to the React app. It has three tools:
+`backend/app/mcp_server.py` lets an AI assistant such as Claude Code use Recipe Box. It runs on your Mac over stdio (the assistant starts it; no port is opened), and the API also serves the same tools over HTTP at `/mcp` (see [Remote MCP server](#remote-mcp-server)). Either way the tools call the API with `httpx`, so the backend's rules apply to them like to the React app. It has three tools:
 
 - `search_recipes(query, tag, limit)`: matching recipes, newest first, as short items (`id`, `title`, `description`, `cook_minutes`, `tags`) plus the total
 - `get_recipe(recipe_id)`: one recipe with its ingredients and steps
@@ -396,6 +397,24 @@ Searching and reading need no login. `add_recipe` logs in as `MCP_EMAIL` with `M
 Then ask, for example, *"Find a dessert in Recipe Box"* or *"Add my grandmother's lentil soup to Recipe Box"*. Recipes added this way show under "My recipes" when you log in as the MCP user.
 
 To start it by hand, for example for another MCP client: `cd backend && source .venv/bin/activate && python -m app.mcp_server`. It then waits for MCP messages on stdin.
+
+### Remote MCP server
+
+The live API serves the same three tools over streamable HTTP at **`https://recipe-box-api-ahnr.onrender.com/mcp`** (locally `http://localhost:8000/mcp`), so an assistant can use the live app without cloning the repository. There the tools call the API inside the same process, through the same routers and rules. It's stateless: each request stands alone, so a sleeping or restarted free service loses nothing.
+
+- **Searching and reading** need no login.
+- **`add_recipe`** needs your login token, sent as `Authorization: Bearer <token>`. The tool passes it on to `POST /api/recipes`, and the API checks it like any other request; the recipe is yours and shows under "My recipes". Without a token the tool answers "Log in: send Authorization: Bearer <token>". A token is valid for 24 hours.
+- Requests addressed to another host name are refused with `421` (the MCP SDK's DNS-rebinding check).
+
+**Use it from Claude Code:** `.mcp.json` has a `recipe-box-live` entry that sends `Bearer $RECIPE_BOX_TOKEN` from your shell. To add recipes, log in once a day and export the token before starting Claude Code (`read -s` keeps the password out of your shell history):
+
+```bash
+read -s PW && export RECIPE_BOX_TOKEN=$(curl -s -X POST https://recipe-box-api-ahnr.onrender.com/api/auth/login \
+  -H "Content-Type: application/json" -H "Accept: application/json" \
+  -d "{\"email\": \"you@example.com\", \"password\": \"$PW\"}" | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])'); unset PW
+```
+
+Then start Claude Code in this folder, approve `recipe-box-live` with `/mcp`, and ask, for example, *"Search the live Recipe Box for a dessert"*. Without the variable, searching and reading still work. Without the repository: `claude mcp add --transport http recipe-box-live https://recipe-box-api-ahnr.onrender.com/mcp --header "Authorization: Bearer <token>"`. The first request after a pause takes about a minute while the free service wakes up.
 
 ## Live app
 

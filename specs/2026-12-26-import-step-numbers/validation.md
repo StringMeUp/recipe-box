@@ -13,5 +13,5 @@ Before the commit:
 - [x] 9.5's post-merge boxes are ticked (the 06:00 import box stays open until 27 Dec)
 - [x] Roadmap: 10.3 ✅, 10.4–10.6 renumbered
 
-After you merge (CI deploys and runs the migration):
-- [ ] The live Shakshouka (`/recipes/25`) shows 8 steps without bare numbers
+After you merge (CI deploys and runs the migration; checked on 26 Dec, after PR #36; ticked in step 9.6's commit):
+- [x] The live Shakshouka (`/recipes/25`) shows 8 steps without bare numbers
