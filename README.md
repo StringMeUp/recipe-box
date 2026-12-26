@@ -4,7 +4,7 @@ A shared recipe collection. Write down your own recipes, find recipes by tag or 
 
 Course project for **IT 502 AI-Driven Software Engineering** at International Burch University, built step by step with spec-driven development (SDD).
 
-> **Status:** step 9.3 (workflows on n8n Cloud). Postgres, n8n, the FastAPI backend and the React frontend run locally, and the app is live on Render with its workflows on n8n Cloud (see "Live app"). The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes (the search updates as you type) and open a recipe page, in a redesigned look that also works on a phone. A recipe page plays the recipe's YouTube video and links to the original recipe when it has them. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit. On the "Ask" page, a logged-in user asks a question and gets a short answer from Claude, written by a second n8n workflow from the recipes it finds by meaning and by words, with links to them; when n8n or Claude is unavailable, the page shows the recipes a keyword search finds. Each section below marked *coming in step N.M* is filled in by that step.
+> **Status:** step 9.4 (rate limits). Postgres, n8n, the FastAPI backend and the React frontend run locally, and the app is live on Render with its workflows on n8n Cloud (see "Live app"). The API can register and log in users, and create, list, filter and favorite recipes. An n8n workflow imports 3 random recipes from TheMealDB every day. In the browser, anyone can browse, filter and search recipes (the search updates as you type) and open a recipe page, in a redesigned look that also works on a phone. A recipe page plays the recipe's YouTube video and links to the original recipe when it has them. Users can register, log in and log out, write, edit and delete their own recipes, save favorites with the heart, and see "My recipes" and "My favorites". Claude Code can search, read and add recipes through the MCP server. The backend turns texts into vectors with an open-source model, and an n8n workflow gives every recipe its vector in Postgres (pgvector), again after each edit. On the "Ask" page, a logged-in user asks a question and gets a short answer from Claude, written by a second n8n workflow from the recipes it finds by meaning and by words, with links to them; when n8n or Claude is unavailable, the page shows the recipes a keyword search finds. Login, register and Ask are rate-limited. Each section below marked *coming in step N.M* is filled in by that step.
 
 ## Contents
 
@@ -24,13 +24,13 @@ Course project for **IT 502 AI-Driven Software Engineering** at International Bu
 
 ## Features
 
-- **Accounts:** register, log in and log out. Anyone can read recipes. Writing, favorites and "Ask" need a login.
+- **Accounts:** register, log in and log out. Anyone can read recipes. Writing, favorites and "Ask" need a login. Login and register allow 10 tries a minute from one address.
 - **Recipes:** a card grid, newest first, and a page per recipe with ingredients and steps, and, when the recipe has them, its YouTube video, played at the top of the page, and a link to the original recipe. Cards with a video have a "▶ Video" badge.
 - **Your own recipes:** create a recipe, edit it and delete it. Only you can change your recipes.
 - **Filters:** by tag, by text (title, description and ingredients), "My recipes", "My favorites", and "Load more".
 - **Favorites:** a heart on every recipe.
 - **Daily import:** an n8n workflow adds 3 random recipes from [TheMealDB](https://www.themealdb.com) every day, with their video and source link when TheMealDB has them.
-- **Ask:** a short answer from Claude, written only from the matching recipes, with links to them. Recipes are found by meaning as well as by words. When the AI part is down, you still get the recipes a keyword search finds.
+- **Ask:** a short answer from Claude, written only from the matching recipes, with links to them. Recipes are found by meaning as well as by words. When the AI part is down, you still get the recipes a keyword search finds. Each user can ask 20 questions an hour.
 - **MCP server:** an AI assistant such as Claude Code can search recipes, read one and add one.
 
 ## How it works
@@ -404,9 +404,16 @@ To start it by hand, for example for another MCP client: `cd backend && source .
 
 Both run on Render's free plan, which sleeps after 15 minutes without traffic: the first request after a pause takes about a minute. The workflows run on n8n Cloud (https://recipeboxsam.app.n8n.cloud): it imports 3 recipes every day at 06:00, embeds new and edited recipes, and answers "Ask" with sources. When n8n Cloud is unavailable, "Ask" shows keyword results without an answer.
 
+**Rate limits (step 9.4):** login and register each allow 10 requests a minute from one address, and "Ask" 20 questions an hour per user. Past that, the API answers `429` with a `Retry-After` header and the page shows "Too many tries. Please wait a minute and try again." or "You've asked a lot of questions. Please try again later." The counts live in the API's memory, so a restart (or the free plan falling asleep) resets them. To see it locally, with the backend running:
+
+```bash
+for i in $(seq 11); do curl -s -o /dev/null -w '%{http_code} ' -X POST localhost:8000/api/auth/login -H 'Content-Type: application/json' -d '{"email":"x@example.com","password":"wrongpass"}'; done
+# 401 401 401 401 401 401 401 401 401 401 429
+```
+
 ## Deploy to Render
 
-Terraform in `infra/` creates the database, the API and the static site on Render's free plan, in Frankfurt (step 9.2). Terraform generates the app's secrets (`JWT_SECRET`, `INGEST_API_KEY`, the three webhook secrets) and keeps them in the local state, which is never committed. Render's own auto-deploy is off: until step 9.4, deploy a new `main` with **Manual Deploy** in the Render dashboard.
+Terraform in `infra/` creates the database, the API and the static site on Render's free plan, in Frankfurt (step 9.2). Terraform generates the app's secrets (`JWT_SECRET`, `INGEST_API_KEY`, the three webhook secrets) and keeps them in the local state, which is never committed. Render's own auto-deploy is off: until step 9.5, deploy a new `main` with **Manual Deploy** in the Render dashboard.
 
 **Once:**
 
@@ -518,7 +525,7 @@ The code is written with Claude Code, following the rules in [CLAUDE.md](CLAUDE.
 | 6. Core frontend | 6.1–6.3 | 29 Dec |
 | 7. MCP server | 7.1 | 30 Dec |
 | 8. RAG ("Ask") | 8.1–8.4 | 31 Dec |
-| 9. Deployment and CI/CD | 9.1–9.2 | 1–2 Jan |
-| 10. Final polish | 10.1 | 2 Jan |
+| 9. Deployment and CI/CD | 9.1–9.6 | 1–2 Jan |
+| 10. Final polish | 10.1–10.5 | 2 Jan |
 
 Sun 3 January is a reserve day. Progress is tracked with ✅ in [specs/roadmap.md](specs/roadmap.md).

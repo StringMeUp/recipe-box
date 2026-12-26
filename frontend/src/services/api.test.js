@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  ask,
   createRecipe,
   deleteRecipe,
   getMe,
@@ -78,6 +79,18 @@ describe('api', () => {
     )
 
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined()
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('shows a 429 with the API message and keeps the login', async () => {
+    localStorage.setItem('token', 'abc')
+    const handler = vi.fn()
+    setUnauthorizedHandler(handler)
+    const message = "You've asked a lot of questions. Please try again later."
+    fetchMock.mockResolvedValueOnce(reply(429, { detail: message }))
+
+    await expect(ask('soup?')).rejects.toMatchObject({ status: 429, message })
+    expect(getToken()).toBe('abc')
     expect(handler).not.toHaveBeenCalled()
   })
 

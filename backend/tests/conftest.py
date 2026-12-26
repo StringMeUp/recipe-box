@@ -12,6 +12,7 @@ from app.config import get_settings
 from app.database import get_db
 from app.main import app
 from app.services.n8n import get_n8n
+from app.services.rate_limit import ask_limiter, login_limiter, register_limiter
 
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 
@@ -89,6 +90,13 @@ def fake_n8n():
     app.dependency_overrides[get_n8n] = lambda: fake
     yield fake
     app.dependency_overrides.pop(get_n8n, None)
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits():
+    """Every test starts with no requests counted (step 9.4)."""
+    for limiter in (login_limiter, register_limiter, ask_limiter):
+        limiter.clear()
 
 
 @pytest.fixture

@@ -46,4 +46,13 @@ describe('Register', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Email already registered')
     expect(api.login).not.toHaveBeenCalled()
   })
+
+  it('shows the rate limit message after too many tries', async () => {
+    api.register.mockRejectedValue(new Error('Too many tries. Please wait a minute and try again.'))
+
+    fillAndSubmit('ana@example.com', 'secret123')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many tries. Please wait a minute and try again.')
+    expect(api.login).not.toHaveBeenCalled()
+  })
 })

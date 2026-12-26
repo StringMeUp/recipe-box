@@ -60,4 +60,13 @@ describe('Login', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect email or password')
     expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled()
   })
+
+  it('shows the rate limit message after too many tries', async () => {
+    api.login.mockRejectedValue(new Error('Too many tries. Please wait a minute and try again.'))
+    renderLogin('/login')
+
+    fillAndSubmit('ana@example.com', 'wrongpass')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many tries. Please wait a minute and try again.')
+  })
 })

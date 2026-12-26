@@ -12,7 +12,7 @@ Don't add, swap or remove tools without changing this file first, with the user'
 - **Automation:** n8n 2.49.9, in Docker on the Mac, and on n8n Cloud (not Render) from step 9.3. It runs the daily import (5.1), the "Embed recipes" workflow (8.2) and the "Ask agent" workflow (8.3).
 - **Embeddings:** `fastembed` in the backend with `nomic-ai/nomic-embed-text-v1.5-Q`: nomic-embed-text v1.5, open source (Apache 2.0), 768 dimensions, quantized, about 130 MB. The model is downloaded at build time, never at request time (step 8.1). No Ollama, and no `pgvector` Python package: the backend never reads vectors, and the migration uses plain SQL.
 - **AI answers:** Claude, called by n8n's AI Agent node through its Anthropic Chat Model node, with the key stored as an n8n credential (step 8.3). The model is picked in that node (`claude-haiku-5-5`, chosen in 8.3: a few sentences from 5 given recipes need no larger model, and it's faster and about 40 times cheaper than Opus). The backend has no Claude key and no `anthropic` SDK.
-- **AI access:** MCP Python SDK (`mcp`) and `httpx`: a local stdio server (step 7.1), and the same tools over streamable HTTP, served by the live API (step 9.5)
+- **AI access:** MCP Python SDK (`mcp`) and `httpx`: a local stdio server (step 7.1), and the same tools over streamable HTTP, served by the live API (step 9.6)
 - **Notes:** an Obsidian MCP server, a tool for Claude Code only, so the agent can read and write notes in an Obsidian vault; the server and the vault are picked in step 10.3
 - **Not used:** OpenRouter (the course's examples use it). Our answers come from Claude through an n8n credential, and the embeddings from the backend's own model, so no other AI gateway is needed.
 - **UI check:** Playwright MCP (`@playwright/mcp` 0.0.88, run with `npx`), a local tool for Claude Code only, used by the `/ui-check` skill (step 6.2)
@@ -30,7 +30,7 @@ n8n/   infra/   specs/   .github/workflows/
 ```
 
 - Routers stay thin and rules live in `services/`.
-- `backend/app/mcp_server.py` is as thin as a router. It calls the API with `httpx`, logging in with `MCP_EMAIL` and `MCP_PASSWORD`, at `API_URL` (default `http://localhost:8000`). It runs on the Mac with `python -m app.mcp_server`. From step 9.5 the API also serves the same three tools over streamable HTTP at a path such as `/mcp`, so an assistant can use the live app without cloning the repository; how the remote server knows the user is decided in 9.5. No separate Render service.
+- `backend/app/mcp_server.py` is as thin as a router. It calls the API with `httpx`, logging in with `MCP_EMAIL` and `MCP_PASSWORD`, at `API_URL` (default `http://localhost:8000`). It runs on the Mac with `python -m app.mcp_server`. From step 9.6 the API also serves the same three tools over streamable HTTP at a path such as `/mcp`, so an assistant can use the live app without cloning the repository; how the remote server knows the user is decided in 9.6. No separate Render service.
 - `services/api.js` is the only frontend file that calls `fetch`. It reads `VITE_API_URL` (default `http://localhost:8000`, without `/api`) and sends the login token.
 - The backend reads `../.env` if it exists, ignores variables it doesn't know, and lets real environment variables win.
 - `DATABASE_URL` may start with `postgres://` or `postgresql://` (Render does this). Config rewrites both to `postgresql+psycopg://`.
@@ -70,8 +70,8 @@ Tags are a fixed list, inserted by a migration: `Breakfast`, `Main`, `Starter`, 
 JSON only, under `/api`. Errors look like `{"detail": ...}`. Timestamps are UTC.
 
 - `GET /api/health` (open): `200 {"status":"ok"}`, or `503` when the database is down
-- `POST /api/auth/register` (open): body `{email, password}`, password 8–128 characters; `201 {id, email}`; `409` when the email exists
-- `POST /api/auth/login` (open): body `{email, password}`; `200 {"access_token": "...", "token_type": "bearer"}`; `401` for a wrong email or password
+- `POST /api/auth/register` (open): body `{email, password}`, password 8–128 characters; `201 {id, email}`; `409` when the email exists; `429` after 10 a minute from one IP (step 9.4)
+- `POST /api/auth/login` (open): body `{email, password}`; `200 {"access_token": "...", "token_type": "bearer"}`; `401` for a wrong email or password; `429` after 10 a minute from one IP
 - `GET /api/auth/me` (login): `200 {id, email}`
 - `GET /api/tags` (open): `200` list of `{id, name}`
 - `GET /api/recipes?tag=&q=&mine=&favorites=&limit=&offset=` (open; `mine=true` and `favorites=true` need a login): `200 {"items":[...],"total":n}`, newest first; `limit` 1–50, default 20; `q` uses the full-text search
@@ -82,7 +82,7 @@ JSON only, under `/api`. Errors look like `{"detail": ...}`. Timestamps are UTC.
 - `PUT /api/recipes/{id}/favorite` (login): body `{"is_favorite": true}` or `false`; sets or removes your favorite; `200` the recipe
 - `POST /api/recipes/import` (ingest key): `201` when saved, `200` when the `external_id` already exists; the body is the recipe plus `"created": true` or `false`
 - `POST /api/embeddings` (ingest key, step 8.1): body `{"texts": [...], "kind": "document"}` or `"query"`, 1–16 texts of 1–8000 characters; `200 {"embeddings": [[768 numbers], ...]}` in the same order
-- `POST /api/ask` (login): body `{question}`, 3–300 characters; `200 {"answer": "..." or null, "sources": [recipes]}`
+- `POST /api/ask` (login): body `{question}`, 3–300 characters; `200 {"answer": "..." or null, "sources": [recipes]}`; `429` after 20 an hour from one user
 
 Details:
 - **A recipe in an answer** has `id, title, description, ingredients, steps, cook_minutes, servings, image_url, video_url, source_url, tags, owner_id, is_mine, is_favorite, created_at, updated_at`. `tags` is a list of names. `is_mine` and `is_favorite` are for the logged-in user, and `false` without a login.
@@ -111,6 +111,7 @@ Details:
 - **Errors:** a missing, wrong or expired token gives `401`. Changing someone else's recipe or an imported one gives `403`.
 - **Logging out:** the frontend deletes the token. The server keeps no session, so a copied token stays valid until it expires. That's accepted for this project.
 - **In the frontend:** the token is kept in `localStorage` and sent by `services/api.js`. It's deleted on `401`, and the login page is shown. The pages for writing a recipe, "My recipes", "My favorites" and "Ask" send a visitor to the login page first.
+- **Rate limits (step 9.4):** login and register each allow 10 requests a minute per client IP, every request counted; Ask allows 20 questions an hour per user. Over the limit the API answers `429` with `Retry-After` (seconds) and a `detail` the frontend shows as it is: "Too many tries. Please wait a minute and try again." or "You've asked a lot of questions. Please try again later." The request does nothing else. `backend/app/services/rate_limit.py` keeps fixed windows in memory, with no library: the API is one instance, and losing the counts on a restart is fine. The client IP is the last entry of `X-Forwarded-For`, which Render's proxy appends (a client can fake entries before it, not after it), or the socket's address without the header.
 - **Ingest key:** header `X-API-Key`, compared with `INGEST_API_KEY` in constant time. Only n8n uses it, for the import and for embeddings.
 - **Webhook secrets:** each n8n webhook checks the header `X-Webhook-Secret` with the Webhook node's own header authentication, against its own Header Auth credential (`Import webhook secret`, `Embed webhook secret`, `Ask webhook secret`; step 9.3), which holds the same value as `IMPORT_WEBHOOK_SECRET`, `EMBED_WEBHOOK_SECRET` or `ASK_WEBHOOK_SECRET`. n8n answers `403` to a wrong or missing secret (checked in 9.3). The backend is the only caller of the embed and ask webhooks.
 - **n8n's database role** (step 8.2): n8n logs in to Postgres as `n8n_rag`, never as `app`. `n8n/rag-role.sql`, run by hand with `psql` after the migrations, creates it with `SELECT` on `recipes`, `tags` and `recipe_tags`, and `UPDATE` on `recipes.embedding` only. Its password is set afterward with `psql`'s `\password n8n_rag`, which asks for it, so it's in no file and no command line. The script is plain SQL, so the tests run the same file. It's a script, not a migration, because roles belong to the whole server, which `recipes` and `recipes_test` share.
